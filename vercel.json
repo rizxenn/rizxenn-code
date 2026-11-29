@@ -1,5 +1,6 @@
 {
   "buildCommand": null,
   "outputDirectory": ".",
-  "framework": null
+  "framework": null,
+  "rewrites": [{ "source": "/r/:id", "destination": "/api/raw?id=:id" }]
 }
