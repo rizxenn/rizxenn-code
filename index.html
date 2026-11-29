@@ -235,10 +235,47 @@ function go(v){
 document.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.go)})});
 document.querySelectorAll(".faq").forEach(function(f){f.addEventListener("click",function(){f.classList.toggle("open")})});
 function stats(){$("#cnt").textContent=hist.length;$("#who").textContent=name}
-function obf(s){
-  var out="",i;
-  for(i=0;i<s.length;i++){out+="\\"+s.charCodeAt(i)}
-  return 'loadstring("'+out+'")()';
+function randName(len){
+  var a="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",b=a+"0123456789_";
+  var s=a[Math.floor(Math.random()*a.length)];
+  for(var i=1;i<len;i++)s+=b[Math.floor(Math.random()*b.length)];
+  return s
+}
+function randKey(n){
+  var k=[];for(var i=0;i<n;i++)k.push(1+Math.floor(Math.random()*254));return k
+}
+function shuffle(a){
+  a=a.slice();
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}
+  return a
+}
+function obf(src){
+  var key=randKey(12+Math.floor(Math.random()*8));
+  var bytes=[];
+  for(var i=0;i<src.length;i++)bytes.push(src.charCodeAt(i)^key[i%key.length]);
+  var names={};
+  ["k","b","s","i","c","n","f","j1","j2","j3"].forEach(function(x){names[x]=randName(5+Math.floor(Math.random()*6))});
+  var junkPool=shuffle([
+    "local "+randName(6)+"="+(100+Math.floor(Math.random()*9000)),
+    "local "+randName(6)+'="'+randName(8)+'"',
+    "local "+randName(6)+"=os and os.clock and os.clock() or 0",
+    "local "+randName(6)+"={}",
+    "local "+randName(6)+"=(function() return "+(1+Math.floor(Math.random()*50))+" end)()"
+  ]).slice(0,3);
+  var keyLua="{"+key.join(",")+"}";
+  var bytesLua="{"+bytes.join(",")+"}";
+  var lua = "local "+names.k+"="+keyLua+";"
+    + "local "+names.b+"="+bytesLua+";"
+    + junkPool.join(";")+";"
+    + "local "+names.n+"=#"+names.k+";"
+    + "local "+names.s+"={};"
+    + "for "+names.i+"=1,#"+names.b+" do "
+    +   "local "+names.c+"=bit32 and bit32.bxor("+names.b+"["+names.i+"],"+names.k+"[(("+names.i+"-1)%"+names.n+")+1]) or ("+names.b+"["+names.i+"]~"+names.k+"[(("+names.i+"-1)%"+names.n+")+1]);"
+    +   names.s+"["+names.i+"]=string.char("+names.c+")"
+    + " end;"
+    + "local "+names.f+"=table.concat("+names.s+");"
+    + "loadstring("+names.f+")();";
+  return lua;
 }
 function copy(t){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast("Tersalin")},fallback)}else fallback();
