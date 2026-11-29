@@ -271,7 +271,7 @@ function obf(src){
     + "local "+names.n+"=#"+names.k+";"
     + "local "+names.s+"={};"
     + "for "+names.i+"=1,#"+names.b+" do "
-    +   "local "+names.c+"=bit32 and bit32.bxor("+names.b+"["+names.i+"],"+names.k+"[(("+names.i+"-1)%"+names.n+")+1]) or ("+names.b+"["+names.i+"]~"+names.k+"[(("+names.i+"-1)%"+names.n+")+1]);"
+    +   "local "+names.c+"=bit32.bxor("+names.b+"["+names.i+"],"+names.k+"[(("+names.i+"-1)%"+names.n+")+1]);"
     +   names.s+"["+names.i+"]=string.char("+names.c+")"
     + " end;"
     + "local "+names.f+"=table.concat("+names.s+");"
