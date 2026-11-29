@@ -252,7 +252,8 @@ function shuffle(a){
 function obf(src){
   var key=randKey(12+Math.floor(Math.random()*8));
   var bytes=[];
-  for(var i=0;i<src.length;i++)bytes.push(src.charCodeAt(i)^key[i%key.length]);
+  var srcBytes=new TextEncoder().encode(src);
+  for(var i=0;i<srcBytes.length;i++)bytes.push(srcBytes[i]^key[i%key.length]);
   var names={};
   ["k","b","s","i","c","n","f","j1","j2","j3"].forEach(function(x){names[x]=randName(5+Math.floor(Math.random()*6))});
   var junkPool=shuffle([
