@@ -109,7 +109,7 @@ label{font-weight:700;font-size:14px;display:block;margin-bottom:8px}
 
 <div class="toast" id="toast"></div>
 <div class="wrap">
-  <div class="top"><div class="logo">&lt;/&gt;</div>Loadstring Generator<span class="pill" id="who">memek</span><button class="iconbtn" id="rename" aria-label="Ganti nama akun"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#14102a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></svg></button></div>
+  <div class="top"><div class="logo">&lt;/&gt;</div>Loadstring Generator<span class="pill" id="who">Hadis</span></div>
 
   <!-- HOME -->
   <section class="view on" id="v-home">
@@ -221,11 +221,11 @@ label{font-weight:700;font-size:14px;display:block;margin-bottom:8px}
 
 <script>
 (function(){
-var $=function(s){return document.querySelector(s)},KEY="lsg_history",NK="lsg_name";
+var $=function(s){return document.querySelector(s)},KEY="lsg_history";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var hist=load(KEY,[]),mem={};
-var name=load(NK,"memek");
+var name="Hadis";
 function toast(t){var e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(function(){e.classList.remove("on")},1600)}
 function go(v){
   document.querySelectorAll(".view").forEach(function(x){x.classList.toggle("on",x.id==="v-"+v)});
@@ -262,10 +262,7 @@ $("#make").addEventListener("click",async function(){
 $("#clear").addEventListener("click",function(){$("#src").value="";$("#res").hidden=true});
 $("#cp0").addEventListener("click",function(){copy(mem.raw||"")});
 $("#cp1").addEventListener("click",function(){copy(mem.last||"")});
-$("#rename").addEventListener("click",function(){
-  var n=prompt("Nama akun di perangkat ini:",name);
-  if(n&&n.trim()){name=n.trim().slice(0,20);save(NK,name);stats()}
-});
+
 function render(){
   var l=$("#list");l.innerHTML="";
   if(!hist.length){l.innerHTML='<div class="box empty">Belum ada riwayat. Buat loadstring pertamamu di tab Loadstring.</div>';return}
