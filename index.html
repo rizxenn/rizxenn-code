@@ -66,7 +66,7 @@ nav svg,.ic svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:
 .toast.on{opacity:1}
 label{font-weight:700;font-size:14px;display:block;margin-bottom:8px}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.item a{display:block;margin-top:8px;color:#5634c7;font-size:12px;font-weight:700}\n</style>
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -134,27 +134,14 @@ label{font-weight:700;font-size:14px;display:block;margin-bottom:8px}
   <!-- GENERATOR -->
   <section class="view" id="v-gen">
     <h2>Buat loadstring</h2>
-    <div class="box panel">
-      <label for="filename">Nama file</label>
-      <input id="filename" value="script.lua" maxlength="80"
-        style="width:100%;border:3px solid var(--ink);border-radius:12px;padding:11px;font:14px Lexend;margin-bottom:14px">
-      <label for="src">Script Lua</label>
-      <textarea id="src" placeholder="-- Tempel script Lua kamu di sini..."></textarea>
-      <div class="btns" style="margin-top:12px">
-        <button class="btn" id="make">Buat Raw Link & Loadstring</button>
-        <button class="btn w" id="clear">Kosongkan</button>
-      </div>
-      <p style="font-size:12px;line-height:1.5;margin:12px 0 0">Script akan disamarkan secara sederhana sebelum diunggah ke GitHub Gist. Jangan unggah password, token, atau kode rahasia.</p>
-      <div id="genStatus" style="font-size:13px;margin-top:10px" role="status"></div>
-      <div class="box panel" id="res" hidden style="margin-top:14px">
-        <label>Raw URL GitHub Gist</label>
-        <div class="out" id="rawUrl"></div>
-        <button class="btn w" id="cpRaw">Salin Raw URL</button>
-        <label style="margin-top:14px">Loadstring satu baris</label>
-        <div class="out" id="o1"></div>
-        <button class="btn w" id="cp1">Salin Loadstring</button>
-        <p style="margin-top:12px"><a id="gistLink" target="_blank" rel="noopener noreferrer">Buka GitHub Gist ↗</a></p>
-      </div>
+    <label for="src">Script Lua</label>
+    <textarea id="src" placeholder="print('Halo dunia')"></textarea>
+    <div class="btns" style="margin-top:12px"><button class="btn" id="make">Buat loadstring</button><button class="btn w" id="clear">Kosongkan</button></div>
+    <div class="box panel" id="res" hidden>
+      <label>Link raw</label><div class="out" id="o0"></div>
+      <button class="btn w" id="cp0" style="margin-bottom:14px">Salin link raw</button>
+      <label>Loadstring satu baris</label><div class="out" id="o1"></div>
+      <button class="btn w" id="cp1">Salin loadstring</button>
     </div>
   </section>
 
@@ -180,69 +167,66 @@ label{font-weight:700;font-size:14px;display:block;margin-bottom:8px}
 
 <script>
 (function(){
-  var $=function(s){return document.querySelector(s)};
-  var KEY="lsg_history_v2",NK="lsg_name";
-  function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
-  function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast("Penyimpanan browser penuh")}}
-  var hist=load(KEY,[]),mem={last:"",raw:""},name=load(NK,"Pengguna");
-  function toast(t){var e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(function(){e.classList.remove("on")},2200)}
-  function status(t,ok){var e=$("#genStatus");e.textContent=t;e.style.color=ok?"#087a3d":"#b00035"}
-  function go(v){
-    document.querySelectorAll(".view").forEach(function(x){x.classList.toggle("on",x.id==="v-"+v)});
-    document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.go===v)});
-    if(v==="hist")render();window.scrollTo(0,0)
-  }
-  document.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.go)})});
-  document.querySelectorAll(".faq").forEach(function(f){f.addEventListener("click",function(){f.classList.toggle("open")})});
-  function stats(){$("#cnt").textContent=hist.length;$("#who").textContent=name}
-  function copy(t){
-    if(!t){toast("Belum ada teks untuk disalin");return}
-    if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(t).then(function(){toast("Tersalin")},fallback)
-    }else fallback();
-    function fallback(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");toast("Tersalin")}catch(e){toast("Gagal menyalin")}a.remove()}
-  }
-  $("#make").addEventListener("click",async function(){
-    var source=$("#src").value;
-    var filename=($("#filename").value||"script.lua").trim();
-    if(!source.trim()){status("Tempel script Lua terlebih dahulu.",false);return}
-    var button=$("#make");button.disabled=true;button.textContent="Mengunggah...";
-    status("Menghubungi server dan GitHub...");
-    try{
-      var response=await fetch("/api/gist",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:source,filename:filename})});
-      var data=await response.json();
-      if(!response.ok)throw new Error(data.error||"Gagal membuat Gist.");
-      mem.last=data.loadstring;mem.raw=data.rawUrl;
-      $("#o1").textContent=data.loadstring;$("#rawUrl").textContent=data.rawUrl;
-      $("#gistLink").href=data.gistUrl;$("#res").hidden=false;
-      hist.unshift({id:Date.now(),filename:filename,raw:source,out:data.loadstring,url:data.rawUrl,gist:data.gistUrl});
-      hist=hist.slice(0,30);save(KEY,hist);stats();
-      status("Berhasil! Raw URL dan Loadstring sudah dibuat.",true);
-    }catch(e){status(e.message||"Terjadi kesalahan saat mengunggah.",false)}
-    finally{button.disabled=false;button.textContent="Buat Raw Link & Loadstring"}
-  });
-  $("#clear").addEventListener("click",function(){$("#src").value="";$("#res").hidden=true;status("Kolom script dikosongkan.",true)});
-  $("#cp1").addEventListener("click",function(){copy(mem.last)});
-  $("#cpRaw").addEventListener("click",function(){copy(mem.raw)});
-  $("#rename").addEventListener("click",function(){
-    var n=prompt("Nama akun di perangkat ini:",name);
-    if(n&&n.trim()){name=n.trim().slice(0,20);save(NK,name);stats()}
-  });
-  function render(){
-    var l=$("#list");l.innerHTML="";
-    if(!hist.length){l.innerHTML='<div class="box empty">Belum ada riwayat. Buat loadstring pertamamu di tab Loadstring.</div>';return}
-    hist.forEach(function(h){
-      var d=document.createElement("div");d.className="box item";
-      var t=document.createElement("b");t.textContent=(h.filename||"script.lua")+" · "+new Date(h.id).toLocaleString("id-ID");
-      var c=document.createElement("code");c.textContent=(h.out||"").slice(0,180);
-      var a=document.createElement("button");a.className="btn w";a.style.cssText="padding:6px 12px;font-size:12px;margin-right:8px";a.textContent="Salin";
-      a.onclick=function(){copy(h.out)};
-      var x=document.createElement("button");x.className="btn";x.style.cssText="padding:6px 12px;font-size:12px";x.textContent="Hapus";
-      x.onclick=function(){hist=hist.filter(function(y){return y.id!==h.id});save(KEY,hist);stats();render()};
-      d.append(t,c,a,x);if(h.url){var link=document.createElement("a");link.href=h.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Buka Raw URL";d.appendChild(link)}l.appendChild(d)
-    })
-  }
-  stats();
+var $=function(s){return document.querySelector(s)},KEY="lsg_history",NK="lsg_name";
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var hist=load(KEY,[]),mem={};
+var name=load(NK,"memek");
+function toast(t){var e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(function(){e.classList.remove("on")},1600)}
+function go(v){
+  document.querySelectorAll(".view").forEach(function(x){x.classList.toggle("on",x.id==="v-"+v)});
+  document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.go===v)});
+  if(v==="hist")render();window.scrollTo(0,0)
+}
+document.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.go)})});
+document.querySelectorAll(".faq").forEach(function(f){f.addEventListener("click",function(){f.classList.toggle("open")})});
+function stats(){$("#cnt").textContent=hist.length;$("#who").textContent=name}
+function obf(s){
+  var out="",i;
+  for(i=0;i<s.length;i++){out+="\\"+s.charCodeAt(i)}
+  return 'loadstring("'+out+'")()';
+}
+function copy(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast("Tersalin")},fallback)}else fallback();
+  function fallback(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");toast("Tersalin")}catch(e){toast("Gagal menyalin")}a.remove()}
+}
+$("#make").addEventListener("click",async function(){
+  var s=$("#src").value.trim(),btn=$("#make");
+  if(!s){toast("Tempel script Lua dulu");return}
+  btn.disabled=true;btn.textContent="Memproses...";
+  try{
+    var r=await fetch("/api/gist",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:obf(s),filename:"script-"+Date.now()+".lua"})});
+    var t=await r.text(),d;
+    try{d=JSON.parse(t)}catch(e){throw new Error("Endpoint /api/gist tidak ditemukan (status "+r.status+")")}
+    if(!r.ok||!d.success)throw new Error(d.error||"Gagal membuat Gist");
+    $("#o0").textContent=d.rawUrl;$("#o1").textContent=d.loadstring;$("#res").hidden=false;
+    mem.raw=d.rawUrl;mem.last=d.loadstring;
+    hist.unshift({id:Date.now(),raw:s,out:d.loadstring,url:d.rawUrl});hist=hist.slice(0,30);save(KEY,hist);stats();toast("Berhasil dibuat")
+  }catch(e){toast(e.message)}
+  btn.disabled=false;btn.textContent="Buat loadstring";
+});
+$("#clear").addEventListener("click",function(){$("#src").value="";$("#res").hidden=true});
+$("#cp0").addEventListener("click",function(){copy(mem.raw||"")});
+$("#cp1").addEventListener("click",function(){copy(mem.last||"")});
+$("#rename").addEventListener("click",function(){
+  var n=prompt("Nama akun di perangkat ini:",name);
+  if(n&&n.trim()){name=n.trim().slice(0,20);save(NK,name);stats()}
+});
+function render(){
+  var l=$("#list");l.innerHTML="";
+  if(!hist.length){l.innerHTML='<div class="box empty">Belum ada riwayat. Buat loadstring pertamamu di tab Loadstring.</div>';return}
+  hist.forEach(function(h){
+    var d=document.createElement("div");d.className="box item";
+    var t=document.createElement("b");t.textContent=new Date(h.id).toLocaleString("id-ID");
+    var c=document.createElement("code");c.textContent=h.out.length>140?h.out.slice(0,140)+"…":h.out;
+    var a=document.createElement("button");a.className="btn w";a.style.cssText="padding:6px 12px;font-size:12px;margin-right:8px";a.textContent="Salin";
+    a.onclick=function(){copy(h.out)};
+    var x=document.createElement("button");x.className="btn";x.style.cssText="padding:6px 12px;font-size:12px";x.textContent="Hapus";
+    x.onclick=function(){hist=hist.filter(function(y){return y.id!==h.id});save(KEY,hist);stats();render()};
+    d.append(t,c,a,x);l.appendChild(d)
+  })
+}
+stats();
 })();
 </script>
 </body>
