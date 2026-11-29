@@ -2,8 +2,5 @@
   "name": "loadstring-generator",
   "version": "1.0.0",
   "private": true,
-  "description": "Loadstring Generator with GitHub Gist backend",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" },
-  "dependencies": { "express": "^4.21.2" }
+  "engines": { "node": ">=18" }
 }
