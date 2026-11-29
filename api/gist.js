@@ -38,7 +38,8 @@ export default async function handler(req, res) {
       return res.status(response.status).json({ error: data.message || "Gagal membuat Gist" });
     }
 
-    const rawUrl = data.files[safeName].raw_url.replace(/\/raw\/[0-9a-f]{40}\//, "/raw/");
+    const host = req.headers["x-forwarded-host"] || req.headers.host;
+    const rawUrl = `https://${host}/r/${data.id}`;
 
     return res.status(200).json({
       success: true,
