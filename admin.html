@@ -1,419 +1,122 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0b0a14">
-<title>Admin - RIZXENN</title>
-<style>
-:root{
-  --bg:#0b0a14;--bg2:#12101f;--card:#161429;--card2:#1c1a33;
-  --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
-  --text:#f2f0ff;--muted:#9a96b8;
-  --a1:#8b5cf6;--a2:#ec4899;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;
-  --grad:linear-gradient(135deg,#8b5cf6,#ec4899);
-  --r:16px;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;min-height:100vh;color:var(--text);
-  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  background:
-    radial-gradient(900px 500px at 10% -10%,rgba(139,92,246,.22),transparent 60%),
-    radial-gradient(700px 500px at 100% 0%,rgba(236,72,153,.16),transparent 60%),
-    var(--bg);
-  background-attachment:fixed;
-  -webkit-font-smoothing:antialiased;
-}
-.hide{display:none!important}
-.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 60px}
+import { redis, json, rateLimit, safeEqual } from "./_lib.js";
 
-/* ---------- Login ---------- */
-#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
-.login-card{
-  width:100%;max-width:400px;text-align:center;padding:36px 28px;
-  background:rgba(22,20,41,.75);backdrop-filter:blur(18px);
-  border:1px solid var(--line2);border-radius:24px;
-  box-shadow:0 30px 80px rgba(0,0,0,.5);
-}
-.avatar{
-  width:96px;height:96px;margin:0 auto 18px;border-radius:50%;padding:3px;background:var(--grad);
-  box-shadow:0 10px 40px rgba(139,92,246,.45);
-}
-.avatar .in{width:100%;height:100%;border-radius:50%;overflow:hidden;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:34px}
-.avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.login-card h1{margin:0 0 4px;font-size:24px;letter-spacing:.2px}
-.login-card p.sub{margin:0 0 24px;color:var(--muted);font-size:14px}
-.field{position:relative;margin-bottom:12px;text-align:left}
-input,textarea{
-  width:100%;font:inherit;font-size:14px;color:var(--text);
-  background:var(--bg2);border:1px solid var(--line2);border-radius:12px;
-  padding:12px 14px;outline:none;transition:border-color .15s,box-shadow .15s;
-}
-input::placeholder,textarea::placeholder{color:#6d6990}
-input:focus,textarea:focus{border-color:var(--a1);box-shadow:0 0 0 4px rgba(139,92,246,.18)}
-textarea{min-height:240px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55}
-.msg{min-height:18px;margin:10px 0 0;font-size:13px;color:var(--muted)}
-.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+const ID_RE = /^[a-z0-9_-]{1,32}$/;
+const KEY_RE = /^RIZ(-[0-9A-F]{4}){4}$/;
 
-/* ---------- Buttons ---------- */
-button{font:inherit;cursor:pointer;border:0;color:#fff;font-weight:600;font-size:13.5px;border-radius:12px;padding:11px 18px;transition:transform .12s,opacity .15s,background .15s}
-button:active{transform:scale(.97)}
-button:disabled{opacity:.5;cursor:not-allowed}
-.btn{background:var(--grad);box-shadow:0 8px 24px rgba(139,92,246,.35)}
-.btn:hover{opacity:.92}
-.btn.block{width:100%;padding:13px}
-.ghost{background:rgba(255,255,255,.06);border:1px solid var(--line2)}
-.ghost:hover{background:rgba(255,255,255,.1)}
-.sm{padding:7px 12px;font-size:12.5px;border-radius:10px}
-.danger{background:rgba(248,113,113,.12);color:var(--bad);border:1px solid rgba(248,113,113,.3)}
-.danger:hover{background:rgba(248,113,113,.2)}
-
-/* ---------- Topbar ---------- */
-.topbar{
-  position:sticky;top:0;z-index:20;
-  background:rgba(11,10,20,.72);backdrop-filter:blur(16px);
-  border-bottom:1px solid var(--line);
-}
-.topbar .wrap{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
-.brand{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
-.brand .avatar{width:42px;height:42px;margin:0;padding:2px;box-shadow:0 4px 16px rgba(139,92,246,.4)}
-.brand .avatar .in{font-size:16px}
-.brand b{display:block;font-size:15px;line-height:1.2}
-.brand small{color:var(--muted);font-size:12px}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ok);background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.25);padding:4px 10px;border-radius:99px}
-.pill i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
-
-/* ---------- Stats ---------- */
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:20px 0}
-.stat{
-  background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;
-  display:flex;align-items:center;gap:14px;
-}
-.stat .ic{width:44px;height:44px;border-radius:12px;background:var(--grad);display:grid;place-items:center;font-size:20px;flex:none}
-.stat .n{font-size:26px;font-weight:800;line-height:1}
-.stat .l{font-size:12.5px;color:var(--muted);margin-top:4px}
-
-/* ---------- Tabs ---------- */
-.tabs{display:flex;gap:6px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto;margin-bottom:16px;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tab{flex:1;white-space:nowrap;background:transparent;color:var(--muted);padding:10px 14px;border-radius:10px}
-.tab:hover{color:var(--text)}
-.tab.on{background:var(--grad);color:#fff;box-shadow:0 6px 18px rgba(139,92,246,.35)}
-
-/* ---------- Cards ---------- */
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:16px}
-.card h2{margin:0 0 4px;font-size:17px}
-.card .desc{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.5}
-.card .desc code{background:var(--bg2);padding:2px 6px;border-radius:6px;color:#c4b5fd;font-size:12px}
-
-.drop{
-  display:block;text-align:center;padding:30px 16px;margin-bottom:12px;cursor:pointer;
-  border:2px dashed var(--line2);border-radius:14px;background:var(--bg2);transition:.15s;
-}
-.drop:hover,.drop.over{border-color:var(--a1);background:rgba(139,92,246,.08)}
-.drop .big{font-size:30px;margin-bottom:6px}
-.drop b{display:block;font-size:14px}
-.drop span{color:var(--muted);font-size:12.5px}
-.drop input{display:none}
-
-#log{
-  display:none;margin-top:14px;font-size:12px;line-height:1.6;white-space:pre-wrap;max-height:220px;overflow:auto;
-  background:#07060d;color:#86efac;border:1px solid var(--line);border-radius:12px;padding:12px;
-  font-family:ui-monospace,Menlo,Consolas,monospace;
+async function listScripts() {
+  const ids = [];
+  let cursor = "0";
+  do {
+    const r = await redis("SCAN", cursor, "MATCH", "script:*", "COUNT", 500);
+    cursor = String(r[0]);
+    for (const k of r[1]) ids.push(k.slice(7));
+  } while (cursor !== "0");
+  return [...new Set(ids)].sort();
 }
 
-/* ---------- Lists ---------- */
-.toolbar{display:flex;gap:10px;margin-bottom:12px}
-.toolbar input{flex:1}
-.list{display:flex;flex-direction:column;gap:8px}
-.row{
-  display:flex;align-items:center;gap:10px;padding:10px 12px;
-  background:var(--bg2);border:1px solid var(--line);border-radius:12px;font-size:14px;transition:border-color .15s;
-}
-.row:hover{border-color:var(--line2)}
-.row .dot{width:8px;height:8px;border-radius:50%;background:var(--grad);flex:none}
-.row span{flex:1;word-break:break-all;min-width:0}
-.empty{text-align:center;color:var(--muted);font-size:13.5px;padding:26px 10px;border:1px dashed var(--line2);border-radius:12px}
+export default async function handler(req, res) {
+  if (req.method !== "POST") return json(res, 405, { ok: false, message: "Method not allowed" });
+  try {
+    if (!(await rateLimit(req, "admin", 60))) return json(res, 429, { ok: false, message: "Terlalu banyak percobaan" });
 
-/* ---------- Toast ---------- */
-#toast{
-  position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:99;
-  background:var(--card2);border:1px solid var(--line2);color:var(--text);
-  padding:12px 18px;border-radius:12px;font-size:13.5px;box-shadow:0 14px 40px rgba(0,0,0,.5);
-  transition:.25s;max-width:90vw;
-}
-#toast.show{opacity:1;transform:translate(-50%,0)}
+    const pass = process.env.ADMIN_PASSWORD;
+    if (!pass) return json(res, 500, { ok: false, message: "ADMIN_PASSWORD belum diisi di Vercel" });
+    if (!safeEqual(req.headers["x-admin-pass"] || "", pass)) return json(res, 401, { ok: false, message: "Password salah" });
 
-@media(min-width:720px){
-  .wrap{padding:28px 24px 80px}
-  .stats{grid-template-columns:repeat(2,1fr)}
-  .card{padding:24px}
-}
-</style>
-</head>
-<body>
+    const b = req.body || {};
+    const id = String(b.id || "").toLowerCase();
 
-<!-- ============ LOGIN ============ -->
-<div id="login">
-  <div class="login-card">
-    <div class="avatar"><div class="in"><img class="brandimg" alt="RIZXENN" referrerpolicy="no-referrer" src="/logo.png"><span class="fb hide">R</span></div></div>
-    <h1>RIZXENN Admin</h1>
-    <p class="sub">Masuk untuk mengelola script &amp; PlaceId</p>
-    <div class="field"><input type="password" id="pw" placeholder="Password admin" autocomplete="current-password"></div>
-    <button class="btn block" id="loginBtn">Masuk</button>
-    <p class="msg err" id="loginMsg"></p>
-  </div>
-</div>
+    switch (b.action) {
+      case "ping":
+        return json(res, 200, { ok: true });
 
-<!-- ============ PANEL ============ -->
-<div id="panel" class="hide">
-  <header class="topbar">
-    <div class="wrap">
-      <div class="brand">
-        <div class="avatar"><div class="in"><img class="brandimg" alt="RIZXENN" referrerpolicy="no-referrer" src="/logo.png"><span class="fb hide">R</span></div></div>
-        <div><b>RIZXENN</b><small>Panel Admin</small></div>
-      </div>
-      <span class="pill"><i></i>Online</span>
-      <button class="ghost sm" id="logoutBtn">Keluar</button>
-    </div>
-  </header>
+      case "list":
+        return json(res, 200, { ok: true, ids: await listScripts() });
 
-  <main class="wrap">
-    <div class="stats">
-      <div class="stat"><div class="ic">📜</div><div><div class="n" id="cnt">0</div><div class="l">Total Script</div></div></div>
-      <div class="stat"><div class="ic">🎮</div><div><div class="n" id="mcnt">0</div><div class="l">Total PlaceId</div></div></div>
-    </div>
+      case "get": {
+        if (!ID_RE.test(id)) return json(res, 200, { ok: false, message: "ID tidak valid" });
+        const code = await redis("GET", "script:" + id);
+        return json(res, 200, code == null ? { ok: false, message: "Tidak ditemukan" } : { ok: true, code });
+      }
 
-    <nav class="tabs">
-      <button class="tab on" data-t="t-upload">⬆ Upload</button>
-      <button class="tab" data-t="t-edit">✏ Editor</button>
-      <button class="tab" data-t="t-list">📚 Daftar Script</button>
-      <button class="tab" data-t="t-map">🔗 PlaceId</button>
-    </nav>
+      case "save": {
+        if (!ID_RE.test(id)) return json(res, 200, { ok: false, message: "ID tidak valid (a-z, 0-9, _ -, maks 32)" });
+        const code = typeof b.code === "string" ? b.code : "";
+        if (!code.trim()) return json(res, 200, { ok: false, message: "Isi script kosong" });
+        if (code.length > 3000000) return json(res, 200, { ok: false, message: "Script terlalu besar" });
+        await redis("SET", "script:" + id, code);
+        return json(res, 200, { ok: true });
+      }
 
-    <section class="card tabc" id="t-upload">
-      <h2>Upload banyak file .lua</h2>
-      <p class="desc">Nama file = ID script (contoh: <code>blox-fruits.lua</code> menjadi ID <code>blox-fruits</code>). File dengan nama sama akan menimpa yang lama.</p>
-      <label class="drop" id="drop">
-        <div class="big">📂</div>
-        <b id="dropTitle">Klik atau seret file ke sini</b>
-        <span>Format .lua / .txt, bisa banyak sekaligus</span>
-        <input type="file" id="files" multiple accept=".lua,.txt">
-      </label>
-      <button class="btn" id="uploadBtn">Upload Sekarang</button>
-      <div id="log"></div>
-    </section>
+      case "delete": {
+        if (!ID_RE.test(id)) return json(res, 200, { ok: false, message: "ID tidak valid" });
+        await redis("DEL", "script:" + id);
+        return json(res, 200, { ok: true });
+      }
 
-    <section class="card tabc hide" id="t-edit">
-      <h2>Tambah / edit script manual</h2>
-      <p class="desc">Isi ID script lalu tempel kode Lua. Klik <b>Edit</b> di daftar script untuk memuat kode lama ke sini.</p>
-      <div class="field"><input id="sid" placeholder="ID script (contoh: arsenal)"></div>
-      <div class="field"><textarea id="code" placeholder="Tempel kode Lua di sini" spellcheck="false"></textarea></div>
-      <button class="btn" id="saveBtn">Simpan Script</button>
-      <p class="msg" id="saveMsg"></p>
-    </section>
+      case "maplist": {
+        const flat = (await redis("HGETALL", "map:places")) || [];
+        const map = [];
+        for (let i = 0; i < flat.length; i += 2) map.push({ pid: flat[i], id: flat[i + 1] });
+        return json(res, 200, { ok: true, map });
+      }
 
-    <section class="card tabc hide" id="t-list">
-      <h2>Daftar script</h2>
-      <p class="desc">Cari, edit, atau hapus script yang sudah tersimpan.</p>
-      <div class="toolbar"><input id="filter" placeholder="🔍 Cari script..."></div>
-      <div class="list" id="list"></div>
-    </section>
+      case "mapset": {
+        const pid = String(b.pid || "").trim();
+        if (!/^\d{1,15}$/.test(pid)) return json(res, 200, { ok: false, message: "PlaceId harus angka" });
+        if (!ID_RE.test(id)) return json(res, 200, { ok: false, message: "ID script tidak valid" });
+        if (!(await redis("EXISTS", "script:" + id))) return json(res, 200, { ok: false, message: "Script '" + id + "' belum di-upload" });
+        await redis("HSET", "map:places", pid, id);
+        return json(res, 200, { ok: true });
+      }
 
-    <section class="card tabc hide" id="t-map">
-      <h2>PlaceId untuk script</h2>
-      <p class="desc">Satu per baris, format: <code>PlaceId ID-script</code>. Contoh: <code>2753915549 blox-fruits</code></p>
-      <div class="field"><textarea id="maptext" style="min-height:110px" placeholder="2753915549 blox-fruits&#10;6516141723 doors"></textarea></div>
-      <button class="btn" id="mapBtn">Simpan PlaceId</button>
-      <p class="msg" id="mapMsg"></p>
-      <div class="list" id="maplist" style="margin-top:16px"></div>
-    </section>
-  </main>
-</div>
+      case "mapdel": {
+        const pid = String(b.pid || "").trim();
+        if (!/^\d{1,15}$/.test(pid)) return json(res, 200, { ok: false, message: "PlaceId tidak valid" });
+        await redis("HDEL", "map:places", pid);
+        return json(res, 200, { ok: true });
+      }
 
-<div id="toast"></div>
+      case "keys": {
+        const names = [];
+        let cursor = "0";
+        do {
+          const r = await redis("SCAN", cursor, "MATCH", "key:*", "COUNT", 500);
+          cursor = String(r[0]);
+          names.push(...r[1]);
+        } while (cursor !== "0" && names.length < 500);
+        const list = names.slice(0, 500);
+        let out = [];
+        if (list.length) {
+          const recs = await redis("MGET", ...list);
+          const binds = await redis("MGET", ...list.map((k) => "bind:" + k.slice(4)));
+          out = list.map((k, i) => {
+            let r = {};
+            try { r = JSON.parse(recs[i]) || {}; } catch {}
+            return { key: k.slice(4), createdAt: r.createdAt || 0, expiresAt: r.expiresAt || 0, uid: binds[i] || null };
+          }).sort((a, c) => c.createdAt - a.createdAt);
+        }
+        return json(res, 200, { ok: true, keys: out });
+      }
 
-<script>
-var pass = sessionStorage.getItem("ap") || "";
-var $ = function (i) { return document.getElementById(i) };
+      case "keydel": {
+        const key = String(b.key || "").trim().toUpperCase();
+        if (!KEY_RE.test(key)) return json(res, 200, { ok: false, message: "Format key tidak valid" });
+        await redis("DEL", "key:" + key, "bind:" + key);
+        return json(res, 200, { ok: true });
+      }
 
-/* ---------- Foto brand (fallback huruf R jika gagal dimuat) ---------- */
-document.querySelectorAll(".brandimg").forEach(function (img) {
-  img.addEventListener("error", function () {
-    img.classList.add("hide");
-    var fb = img.parentNode.querySelector(".fb");
-    if (fb) fb.classList.remove("hide");
-  });
-});
+      case "keyreset": {
+        const key = String(b.key || "").trim().toUpperCase();
+        if (!KEY_RE.test(key)) return json(res, 200, { ok: false, message: "Format key tidak valid" });
+        await redis("DEL", "bind:" + key);
+        return json(res, 200, { ok: true });
+      }
 
-/* ---------- Toast ---------- */
-var toastT;
-function toast(msg) {
-  var t = $("toast");
-  t.textContent = msg; t.classList.add("show");
-  clearTimeout(toastT);
-  toastT = setTimeout(function () { t.classList.remove("show") }, 2400);
-}
-
-/* ---------- API ---------- */
-async function api(body) {
-  var r = await fetch("/api/admin", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-admin-pass": pass },
-    body: JSON.stringify(body)
-  });
-  try { return await r.json() } catch (e) { return { ok: false, message: "Respons tidak valid" } }
-}
-
-/* ---------- Tabs ---------- */
-function showTab(id) {
-  document.querySelectorAll(".tabc").forEach(function (s) { s.classList.toggle("hide", s.id !== id) });
-  document.querySelectorAll(".tab").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-t") === id) });
-}
-document.querySelectorAll(".tab").forEach(function (b) {
-  b.onclick = function () { showTab(b.getAttribute("data-t")) };
-});
-
-/* ---------- Row builder ---------- */
-function row(text, btns) {
-  var d = document.createElement("div"); d.className = "row";
-  var dot = document.createElement("i"); dot.className = "dot"; d.appendChild(dot);
-  var s = document.createElement("span"); s.textContent = text; d.appendChild(s);
-  btns.forEach(function (b) {
-    var e = document.createElement("button");
-    e.textContent = b[0]; e.className = "sm " + (b[2] || "ghost"); e.onclick = b[1]; d.appendChild(e);
-  });
-  return d;
-}
-function emptyBox(text) {
-  var d = document.createElement("div"); d.className = "empty"; d.textContent = text; return d;
-}
-
-/* ---------- Daftar script ---------- */
-var allIds = [];
-function renderList() {
-  var q = $("filter").value.toLowerCase(), box = $("list");
-  box.textContent = "";
-  var shown = allIds.filter(function (i) { return i.indexOf(q) >= 0 });
-  $("cnt").textContent = allIds.length;
-  if (!shown.length) { box.appendChild(emptyBox(allIds.length ? "Tidak ada hasil" : "Belum ada script")); return }
-  shown.forEach(function (id) {
-    box.appendChild(row(id, [
-      ["Edit", async function () {
-        var d = await api({ action: "get", id: id });
-        if (d.ok) { $("sid").value = id; $("code").value = d.code; showTab("t-edit"); window.scrollTo(0, 0); toast("Script dimuat ke editor") }
-        else alert(d.message);
-      }],
-      ["Hapus", async function () {
-        if (!confirm("Hapus script '" + id + "'?")) return;
-        var d = await api({ action: "delete", id: id });
-        if (!d.ok) alert(d.message); else toast("Script dihapus");
-        load();
-      }, "danger"]
-    ]));
-  });
-}
-
-/* ---------- PlaceId ---------- */
-async function loadMap() {
-  var d = await api({ action: "maplist" }), box = $("maplist");
-  box.textContent = "";
-  if (!d.ok) return;
-  $("mcnt").textContent = d.map.length;
-  if (!d.map.length) { box.appendChild(emptyBox("Belum ada PlaceId")); return }
-  d.map.sort(function (a, b) { return a.id < b.id ? -1 : 1 });
-  d.map.forEach(function (m) {
-    box.appendChild(row(m.pid + "  →  " + m.id, [
-      ["Hapus", async function () { await api({ action: "mapdel", pid: m.pid }); toast("PlaceId dihapus"); loadMap() }, "danger"]
-    ]));
-  });
-}
-
-async function load() {
-  var d = await api({ action: "list" });
-  if (d.ok) { allIds = d.ids; renderList() }
-  loadMap();
-}
-
-/* ---------- Login / logout ---------- */
-async function enter() {
-  var d = await api({ action: "ping" });
-  if (d.ok) { $("login").classList.add("hide"); $("panel").classList.remove("hide"); load() }
-  else { sessionStorage.removeItem("ap"); $("loginMsg").textContent = d.message || "Gagal masuk" }
-}
-
-$("loginBtn").onclick = function () { pass = $("pw").value; sessionStorage.setItem("ap", pass); enter() };
-$("pw").addEventListener("keydown", function (e) { if (e.key === "Enter") $("loginBtn").click() });
-$("logoutBtn").onclick = function () {
-  sessionStorage.removeItem("ap"); pass = ""; $("pw").value = "";
-  $("panel").classList.add("hide"); $("login").classList.remove("hide");
-};
-$("filter").oninput = renderList;
-
-/* ---------- Upload ---------- */
-function updateDropTitle() {
-  var n = $("files").files.length;
-  $("dropTitle").textContent = n ? n + " file dipilih" : "Klik atau seret file ke sini";
-}
-$("files").addEventListener("change", updateDropTitle);
-["dragenter", "dragover"].forEach(function (ev) {
-  $("drop").addEventListener(ev, function (e) { e.preventDefault(); $("drop").classList.add("over") });
-});
-["dragleave", "drop"].forEach(function (ev) {
-  $("drop").addEventListener(ev, function (e) { e.preventDefault(); $("drop").classList.remove("over") });
-});
-$("drop").addEventListener("drop", function (e) {
-  if (e.dataTransfer && e.dataTransfer.files.length) { $("files").files = e.dataTransfer.files; updateDropTitle() }
-});
-
-$("uploadBtn").onclick = async function () {
-  var fs = $("files").files, log = $("log");
-  if (!fs.length) { alert("Pilih file dulu"); return }
-  log.style.display = "block"; log.textContent = "";
-  $("uploadBtn").disabled = true;
-  var okc = 0;
-  for (var i = 0; i < fs.length; i++) {
-    var f = fs[i];
-    var id = f.name.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
-    var code = await f.text();
-    var d = await api({ action: "save", id: id, code: code });
-    if (d.ok) okc++;
-    log.textContent += (d.ok ? "OK    " : "GAGAL ") + f.name + " → " + id + (d.ok ? "" : " (" + d.message + ")") + "\n";
+      default:
+        return json(res, 200, { ok: false, message: "Aksi tidak dikenal" });
+    }
+  } catch (e) {
+    return json(res, 500, { ok: false, message: "Server error" });
   }
-  $("uploadBtn").disabled = false; $("files").value = ""; updateDropTitle(); load();
-  toast(okc + " dari " + fs.length + " file berhasil diupload");
-};
-
-/* ---------- Simpan manual ---------- */
-$("saveBtn").onclick = async function () {
-  var d = await api({ action: "save", id: $("sid").value.trim(), code: $("code").value });
-  var m = $("saveMsg");
-  m.textContent = d.ok ? "Tersimpan" : (d.message || "Gagal");
-  m.className = "msg " + (d.ok ? "ok" : "err");
-  if (d.ok) { toast("Script tersimpan"); load() }
-};
-
-/* ---------- Simpan PlaceId ---------- */
-$("mapBtn").onclick = async function () {
-  var lines = $("maptext").value.split("\n"), out = [], good = 0;
-  for (var i = 0; i < lines.length; i++) {
-    var p = lines[i].trim().split(/\s+/);
-    if (p.length < 2) continue;
-    var d = await api({ action: "mapset", pid: p[0], id: p[1].toLowerCase() });
-    if (d.ok) good++;
-    out.push((d.ok ? "OK " : "GAGAL ") + p[0] + (d.ok ? "" : " (" + d.message + ")"));
-  }
-  var m = $("mapMsg");
-  m.textContent = out.join(" | ") || "Tidak ada baris valid";
-  m.className = "msg " + (out.length && good === out.length ? "ok" : "err");
-  if (good) toast(good + " PlaceId tersimpan");
-  $("maptext").value = ""; loadMap();
-};
-
-if (pass) enter();
-</script>
-</body>
-</html>
+}
