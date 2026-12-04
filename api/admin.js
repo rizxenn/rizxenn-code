@@ -1,6 +1,7 @@
 import { redis, json, rateLimit, safeEqual } from "./_lib.js";
 
 const ID_RE = /^[a-z0-9_-]{1,32}$/;
+const KEY_RE = /^RIZ(-[0-9A-F]{4}){4}$/;
 
 async function listScripts() {
   const ids = [];
@@ -73,6 +74,42 @@ export default async function handler(req, res) {
         const pid = String(b.pid || "").trim();
         if (!/^\d{1,15}$/.test(pid)) return json(res, 200, { ok: false, message: "PlaceId tidak valid" });
         await redis("HDEL", "map:places", pid);
+        return json(res, 200, { ok: true });
+      }
+
+      case "keys": {
+        const names = [];
+        let cursor = "0";
+        do {
+          const r = await redis("SCAN", cursor, "MATCH", "key:*", "COUNT", 500);
+          cursor = String(r[0]);
+          names.push(...r[1]);
+        } while (cursor !== "0" && names.length < 500);
+        const list = names.slice(0, 500);
+        let out = [];
+        if (list.length) {
+          const recs = await redis("MGET", ...list);
+          const binds = await redis("MGET", ...list.map((k) => "bind:" + k.slice(4)));
+          out = list.map((k, i) => {
+            let r = {};
+            try { r = JSON.parse(recs[i]) || {}; } catch {}
+            return { key: k.slice(4), createdAt: r.createdAt || 0, expiresAt: r.expiresAt || 0, uid: binds[i] || null };
+          }).sort((a, c) => c.createdAt - a.createdAt);
+        }
+        return json(res, 200, { ok: true, keys: out });
+      }
+
+      case "keydel": {
+        const key = String(b.key || "").trim().toUpperCase();
+        if (!KEY_RE.test(key)) return json(res, 200, { ok: false, message: "Format key tidak valid" });
+        await redis("DEL", "key:" + key, "bind:" + key);
+        return json(res, 200, { ok: true });
+      }
+
+      case "keyreset": {
+        const key = String(b.key || "").trim().toUpperCase();
+        if (!KEY_RE.test(key)) return json(res, 200, { ok: false, message: "Format key tidak valid" });
+        await redis("DEL", "bind:" + key);
         return json(res, 200, { ok: true });
       }
 
