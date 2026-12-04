@@ -5,6 +5,7 @@
   "rewrites": [
     { "source": "/r/:id", "destination": "/api/raw?id=:id" },
     { "source": "/getkey", "destination": "/getkey.html" },
-    { "source": "/claim", "destination": "/claim.html" }
+    { "source": "/claim", "destination": "/claim.html" },
+    { "source": "/admin", "destination": "/admin.html" }
   ]
 }
