@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Key kamu - RIZXENN</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Lexend,system-ui,sans-serif;color:#14102a;background:linear-gradient(170deg,#f9cfe6,#d9f2ee 55%,#d4c8ff);display:grid;place-items:center;padding:20px}
+.card{width:100%;max-width:440px;background:#fff;border:3px solid #14102a;border-radius:22px;box-shadow:6px 6px 0 #14102a;padding:24px}
+.tag{display:inline-block;background:#ffd83d;border:2px solid #14102a;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:700}
+h1{font-size:28px;margin:14px 0 8px;line-height:1.15}p{font-size:14px;line-height:1.6;margin:0 0 16px}
+.btn{width:100%;font:inherit;font-weight:700;font-size:15px;border:3px solid #14102a;border-radius:14px;padding:13px;background:#ff5c93;box-shadow:3px 3px 0 #14102a;cursor:pointer;color:#14102a}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #14102a}.btn:disabled{opacity:.6}
+.key{background:#14102a;color:#9bffb0;border-radius:14px;padding:16px;font:700 17px/1.3 ui-monospace,Menlo,monospace;text-align:center;word-break:break-all;margin:6px 0 14px}
+.msg{font-size:13px;font-weight:500;margin-top:14px;min-height:18px}.err{color:#c0153f}.time{font-weight:700}
+ul{padding-left:18px;font-size:13px;line-height:1.7;margin:0 0 18px}
+</style></head><body><div class="card">
+<span class="tag">RIZXENN KEY SYSTEM</span>
+<h1 id="title">Memuat key...</h1>
+<div id="box"></div>
+</div>
+<script>
+var title=document.getElementById("title"),box=document.getElementById("box");
+function mk(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+function fail(m){
+  title.textContent="Key belum tersedia";box.textContent="";
+  box.appendChild(mk("p","err",m));
+  var a=mk("button","btn","Ke halaman Get Key");a.onclick=function(){location.href="/getkey"};box.appendChild(a);
+}
+function show(d){
+  title.textContent="Key kamu";box.textContent="";
+  box.appendChild(mk("div","key",d.key));
+  var c=mk("button","btn","Salin key");
+  c.onclick=function(){
+    var done=function(){c.textContent="Tersalin!";setTimeout(function(){c.textContent="Salin key"},1500)};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(d.key).then(done,function(){});
+    else{var t=document.createElement("textarea");t.value=d.key;document.body.appendChild(t);t.select();try{document.execCommand("copy");done()}catch(e){}t.remove()}
+  };
+  box.appendChild(c);
+  var info=mk("p","msg");info.appendChild(document.createTextNode("Berlaku: "));
+  var tm=mk("span","time");info.appendChild(tm);box.appendChild(info);
+  box.appendChild(mk("p","msg","Masukkan key ini di menu script. Key terikat ke akun Roblox yang pertama memakainya."));
+  function tick(){
+    var s=Math.floor((d.expiresAt-Date.now())/1000);
+    if(s<=0){tm.textContent="habis";return}
+    tm.textContent=Math.floor(s/3600)+" jam "+Math.floor(s%3600/60)+" menit "+(s%60)+" detik";
+    setTimeout(tick,1000);
+  }
+  tick();
+}
+(async function(){
+  var err=new URLSearchParams(location.search).get("err");
+  if(err){fail(err);return}
+  try{var r=await fetch("/api/claim");var d=await r.json();d.ok?show(d):fail(d.message||"Gagal mengambil key")}
+  catch(e){fail("Tidak bisa terhubung ke server")}
+})();
+</script></body></html>
