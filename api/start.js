@@ -1,0 +1,25 @@
+import crypto from "node:crypto";
+import { redis, KEY_TTL, cookies, json, getKeyRecord } from "./_lib.js";
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return json(res, 405, { ok: false, message: "Method not allowed" });
+  try {
+    const old = cookies(req).sid;
+    if (old && /^[0-9a-f]{32}$/.test(old)) {
+      const raw = await redis("GET", "sess:" + old);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s.key) {
+          const rec = await getKeyRecord(s.key);
+          if (rec) return json(res, 200, { ok: true, status: "has_key", key: s.key, expiresAt: rec.expiresAt });
+        }
+      }
+    }
+    const sid = crypto.randomBytes(16).toString("hex");
+    await redis("SET", "sess:" + sid, JSON.stringify({ startedAt: Date.now(), verified: false, key: null }), "EX", 3600);
+    res.setHeader("Set-Cookie", `sid=${sid}; Path=/; Max-Age=${KEY_TTL + 3600}; HttpOnly; Secure; SameSite=Lax`);
+    return json(res, 200, { ok: true, status: "redirect", url: process.env.MONETIZED_URL || "/api/finish" });
+  } catch (e) {
+    return json(res, 500, { ok: false, message: "Terjadi kesalahan pada server" });
+  }
+}
