@@ -15,10 +15,33 @@ export default async function handler(req, res) {
         }
       }
     }
+
+    const sess = { startedAt: Date.now(), verified: false, key: null, finishToken: null };
+    let url = process.env.MONETIZED_URL || "/api/finish";
+
+    // Mode Anti-Bypass LootLabs: tiap sesi punya token sekali pakai di dalam link tujuan terenkripsi
+    const llLink = process.env.LOOTLABS_LINK;
+    const llToken = process.env.LOOTLABS_API_TOKEN;
+    if (llLink && llToken) {
+      const t = crypto.randomBytes(16).toString("hex");
+      const host = req.headers["x-forwarded-host"] || req.headers.host;
+      const r = await fetch("https://creators.lootlabs.gg/api/public/url_encryptor", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${llToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ destination_url: `https://${host}/api/finish?t=${t}`, api_token: llToken })
+      });
+      const d = await r.json();
+      if (!r.ok || !d || d.type === "error" || typeof d.message !== "string") {
+        return json(res, 502, { ok: false, message: "Gagal menyiapkan link LootLabs, coba lagi" });
+      }
+      sess.finishToken = t;
+      url = llLink + (llLink.includes("?") ? "&" : "?") + "data=" + d.message;
+    }
+
     const sid = crypto.randomBytes(16).toString("hex");
-    await redis("SET", "sess:" + sid, JSON.stringify({ startedAt: Date.now(), verified: false, key: null }), "EX", 3600);
+    await redis("SET", "sess:" + sid, JSON.stringify(sess), "EX", 3600);
     res.setHeader("Set-Cookie", `sid=${sid}; Path=/; Max-Age=${KEY_TTL + 3600}; HttpOnly; Secure; SameSite=Lax`);
-    return json(res, 200, { ok: true, status: "redirect", url: process.env.MONETIZED_URL || "/api/finish" });
+    return json(res, 200, { ok: true, status: "redirect", url });
   } catch (e) {
     return json(res, 500, { ok: false, message: "Terjadi kesalahan pada server" });
   }
