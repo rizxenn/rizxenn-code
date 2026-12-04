@@ -38,7 +38,7 @@ export function safeEqual(a, b) {
 }
 
 export function clientIp(req) {
-  return String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+  return String(req.headers["x-vercel-forwarded-for"] || req.headers["x-real-ip"] || req.socket?.remoteAddress || "").split(",")[0].trim();
 }
 
 export function json(res, status, body) {
@@ -62,4 +62,20 @@ export async function getKeyRecord(key) {
   } catch {
     return null;
   }
+}
+
+export async function checkKey(rawKey, rawUid) {
+  const key = String(rawKey || "").trim().toUpperCase();
+  const uid = String(rawUid || "").trim();
+  if (!/^RIZ(-[0-9A-F]{4}){4}$/.test(key) || !/^\d{1,15}$/.test(uid)) {
+    return { ok: false, message: "Format key tidak valid" };
+  }
+  const rec = await getKeyRecord(key);
+  if (!rec) return { ok: false, message: "Key tidak valid atau sudah kadaluarsa" };
+
+  const remaining = Math.max(1, Math.ceil((rec.expiresAt - Date.now()) / 1000));
+  const set = await redis("SET", "bind:" + key, uid, "NX", "EX", remaining);
+  const owner = set === "OK" ? uid : await redis("GET", "bind:" + key);
+  if (String(owner) !== uid) return { ok: false, message: "Key ini sudah dipakai pengguna lain" };
+  return { ok: true, message: "Key valid", remaining };
 }
