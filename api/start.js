@@ -1,4 +1,3 @@
-```js
 import crypto from "node:crypto";
 import { redis, KEY_TTL, cookies, json, getKeyRecord } from "./_lib.js";
 
@@ -47,4 +46,3 @@ export default async function handler(req, res) {
     return json(res, 500, { ok: false, message: "A server error occurred" });
   }
 }
-```
