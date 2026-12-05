@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 export async function redis(...cmd) {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  if (!url || !token) throw new Error("Database belum dikonfigurasi");
+  if (!url || !token) throw new Error("Database is not configured");
   const r = await fetch(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -68,14 +68,14 @@ export async function checkKey(rawKey, rawUid) {
   const key = String(rawKey || "").trim().toUpperCase();
   const uid = String(rawUid || "").trim();
   if (!/^RIZ(-[0-9A-F]{4}){4}$/.test(key) || !/^\d{1,15}$/.test(uid)) {
-    return { ok: false, message: "Format key tidak valid" };
+    return { ok: false, message: "Invalid key format" };
   }
   const rec = await getKeyRecord(key);
-  if (!rec) return { ok: false, message: "Key tidak valid atau sudah kadaluarsa" };
+  if (!rec) return { ok: false, message: "Key is invalid or has expired" };
 
   const remaining = Math.max(1, Math.ceil((rec.expiresAt - Date.now()) / 1000));
   const set = await redis("SET", "bind:" + key, uid, "NX", "EX", remaining);
   const owner = set === "OK" ? uid : await redis("GET", "bind:" + key);
-  if (String(owner) !== uid) return { ok: false, message: "Key ini sudah dipakai pengguna lain" };
+  if (String(owner) !== uid) return { ok: false, message: "This key is already in use by another user" };
   return { ok: true, message: "Key valid", remaining };
 }
