@@ -1,3 +1,4 @@
+```js
 import crypto from "node:crypto";
 import { redis, KEY_TTL, cookies, json, getKeyRecord } from "./_lib.js";
 
@@ -19,7 +20,7 @@ export default async function handler(req, res) {
     const sess = { startedAt: Date.now(), verified: false, key: null, finishToken: null };
     let url = process.env.MONETIZED_URL || "/api/finish";
 
-    // Mode Anti-Bypass LootLabs: tiap sesi punya token sekali pakai di dalam link tujuan terenkripsi
+    // LootLabs Anti-Bypass mode: each session gets a one-time token inside the encrypted destination link
     const llLink = process.env.LOOTLABS_LINK;
     const llToken = process.env.LOOTLABS_API_TOKEN;
     if (llLink && llToken) {
@@ -32,7 +33,7 @@ export default async function handler(req, res) {
       });
       const d = await r.json();
       if (!r.ok || !d || d.type === "error" || typeof d.message !== "string") {
-        return json(res, 502, { ok: false, message: "Gagal menyiapkan link LootLabs, coba lagi" });
+        return json(res, 502, { ok: false, message: "Failed to set up the LootLabs link, please try again" });
       }
       sess.finishToken = t;
       url = llLink + (llLink.includes("?") ? "&" : "?") + "data=" + d.message;
@@ -43,6 +44,7 @@ export default async function handler(req, res) {
     res.setHeader("Set-Cookie", `sid=${sid}; Path=/; Max-Age=${KEY_TTL + 3600}; HttpOnly; Secure; SameSite=Lax`);
     return json(res, 200, { ok: true, status: "redirect", url });
   } catch (e) {
-    return json(res, 500, { ok: false, message: "Terjadi kesalahan pada server" });
+    return json(res, 500, { ok: false, message: "A server error occurred" });
   }
 }
+```
