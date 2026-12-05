@@ -128,6 +128,20 @@ button:disabled{opacity:.5;cursor:not-allowed}
   transition:.25s;max-width:90vw;
 }
 #toast.show{opacity:1;transform:translate(-50%,0)}
+.chart{display:flex;gap:8px;align-items:stretch;height:150px;margin:6px 0 14px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
+.bars{flex:1;display:flex;align-items:flex-end;gap:3px;width:100%}
+.bar{flex:1;border-radius:4px 4px 0 0;min-height:2px}
+.bar.k{background:var(--a1)}.bar.r{background:var(--a2)}
+.col small{font-size:10px;color:var(--muted);margin-top:4px;text-align:center;line-height:1.3}
+.legend{font-size:12px;color:var(--muted);margin-bottom:6px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:middle}
+.sub{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.sub h3{margin:0 0 10px;font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select{width:100%;font:inherit;font-size:14px;color:var(--text);background:var(--bg2);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.state{display:inline-block;font-weight:700;padding:3px 10px;border-radius:99px;font-size:12px}
+.state.on{background:rgba(248,113,113,.15);color:var(--bad)}.state.off{background:rgba(52,211,153,.12);color:var(--ok)}
 @media(min-width:720px){
   .wrap{padding:28px 24px 80px}
   .stats{grid-template-columns:repeat(4,1fr)}
@@ -174,6 +188,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <button class="tab" data-t="t-list">📚 Daftar Script</button>
       <button class="tab" data-t="t-map">🔗 PlaceId</button>
       <button class="tab" data-t="t-keys">🔑 Key</button>
+      <button class="tab" data-t="t-bl">🚫 Blacklist</button>
+      <button class="tab" data-t="t-stats">📊 Statistik</button>
+      <button class="tab" data-t="t-logs">📋 Log</button>
+      <button class="tab" data-t="t-maint">🛠 Maintenance</button>
     </nav>
 
     <section class="card tabc" id="t-upload">
@@ -217,11 +235,64 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <section class="card tabc hide" id="t-keys">
       <h2>Key aktif</h2>
       <p class="desc">Key yang masih berlaku. <b>Terpakai</b> berarti sudah terikat ke satu akun Roblox. Key yang kedaluwarsa otomatis hilang.</p>
+      <div class="sub">
+        <h3>Buat key manual</h3>
+        <div class="grid2">
+          <select id="cdays">
+            <option value="1">1 hari</option>
+            <option value="7">7 hari</option>
+            <option value="30">30 hari</option>
+            <option value="0">Permanen</option>
+          </select>
+          <input id="ccount" type="number" min="1" max="20" value="1" placeholder="Jumlah (1-20)">
+        </div>
+        <div class="field"><input id="cnote" placeholder="Catatan (opsional, contoh: giveaway)"></div>
+        <button class="btn" id="cbtn">Buat Key</button>
+        <div class="field" style="margin-top:12px"><textarea id="cout" readonly style="min-height:70px;display:none"></textarea></div>
+      </div>
       <div class="toolbar">
         <input id="kfilter" placeholder="🔍 Cari key atau UID...">
         <button class="btn sm" id="keysBtn">Muat ulang</button>
       </div>
       <div class="list" id="keylist"></div>
+    </section>
+    <section class="card tabc hide" id="t-bl">
+      <h2>Blacklist UID</h2>
+      <p class="desc">UID Roblox yang diblokir tidak bisa memakai key apa pun, walaupun key-nya valid.</p>
+      <div class="grid2">
+        <input id="buid" placeholder="UID Roblox (angka)">
+        <input id="bnote" placeholder="Alasan (opsional)">
+      </div>
+      <button class="btn" id="baddBtn">Blokir UID</button>
+      <div class="list" id="bllist" style="margin-top:16px"></div>
+    </section>
+
+    <section class="card tabc hide" id="t-stats">
+      <h2>Statistik 7 hari terakhir</h2>
+      <p class="desc">Key yang diambil lewat halaman Get Key dan jumlah script yang dijalankan per hari (waktu UTC).</p>
+      <div class="toolbar"><button class="btn sm" id="statBtn">Muat ulang</button></div>
+      <div id="statbox"></div>
+    </section>
+
+    <section class="card tabc hide" id="t-logs">
+      <h2>Log aktivitas</h2>
+      <p class="desc">150 kejadian terakhir: script dijalankan dan percobaan key yang gagal.</p>
+      <div class="toolbar">
+        <button class="btn sm" id="logBtn">Muat ulang</button>
+        <button class="danger sm" id="logClr">Hapus log</button>
+      </div>
+      <div class="list" id="loglist"></div>
+    </section>
+
+    <section class="card tabc hide" id="t-maint">
+      <h2>Mode maintenance</h2>
+      <p class="desc">Saat aktif, semua script berhenti dikirim dan user melihat pesan di bawah. Gunakan saat kamu update script.</p>
+      <p>Status: <span class="state off" id="mstate">NONAKTIF</span></p>
+      <div class="field"><input id="mmsg" placeholder="Pesan untuk user (opsional)"></div>
+      <div class="grid2">
+        <button class="danger" id="mOn">Aktifkan</button>
+        <button class="btn" id="mOff">Nonaktifkan</button>
+      </div>
     </section>
   </main>
 </div>
@@ -322,6 +393,10 @@ async function load() {
   if (d.ok) { allIds = d.ids; renderList() }
   loadMap();
   loadKeys();
+  loadBL();
+  loadStats();
+  loadLogs();
+  loadMaint();
 }
 
 async function enter() {
@@ -408,7 +483,7 @@ function renderKeys() {
   });
   if (!shown.length) { box.appendChild(emptyBox(allKeys.length ? "Tidak ada hasil" : "Belum ada key aktif")); return }
   shown.forEach(function (k) {
-    var info = k.key + "  |  " + (k.uid ? "UID " + k.uid : "belum dipakai") + "  |  sisa " + fmtLeft(k.expiresAt - Date.now());
+    var info = k.key + "  |  " + (k.uid ? "UID " + k.uid : "belum dipakai") + "  |  " + (k.permanent ? "permanen" : "sisa " + fmtLeft(k.expiresAt - Date.now())) + (k.note ? "  |  " + k.note : "");
     var btns = [];
     if (k.uid) btns.push(["Reset UID", async function () {
       if (!confirm("Lepas key dari UID " + k.uid + "? Key bisa dipakai akun lain.")) return;
@@ -433,6 +508,105 @@ async function loadKeys() {
 }
 $("keysBtn").onclick = loadKeys;
 $("kfilter").oninput = renderKeys;
+
+/* ---------- Buat key manual ---------- */
+$("cbtn").onclick = async function () {
+  var d = await api({ action: "keycreate", days: $("cdays").value, count: $("ccount").value, note: $("cnote").value });
+  if (!d.ok) { alert(d.message || "Gagal"); return }
+  var o = $("cout"); o.style.display = "block"; o.value = d.keys.join("\n");
+  toast(d.keys.length + " key dibuat"); loadKeys();
+};
+
+/* ---------- Blacklist ---------- */
+async function loadBL() {
+  var d = await api({ action: "blist" }), box = $("bllist");
+  box.textContent = "";
+  if (!d.ok) return;
+  if (!d.list.length) { box.appendChild(emptyBox("Belum ada UID yang diblokir")); return }
+  d.list.forEach(function (x) {
+    box.appendChild(row("UID " + x.uid + "  |  " + x.note, [
+      ["Buka blokir", async function () { await api({ action: "bdel", uid: x.uid }); toast("Blokir dibuka"); loadBL() }]
+    ]));
+  });
+}
+$("baddBtn").onclick = async function () {
+  var d = await api({ action: "badd", uid: $("buid").value.trim(), note: $("bnote").value.trim() });
+  if (!d.ok) { alert(d.message || "Gagal"); return }
+  $("buid").value = ""; $("bnote").value = ""; toast("UID diblokir"); loadBL();
+};
+
+/* ---------- Statistik ---------- */
+function mkdiv(cls) { var e = document.createElement("div"); e.className = cls; return e }
+async function loadStats() {
+  var d = await api({ action: "stats" }), box = $("statbox");
+  box.textContent = "";
+  if (!d.ok) return;
+  var max = 1;
+  d.days.forEach(function (x) { max = Math.max(max, x.keys, x.runs) });
+  var lg = mkdiv("legend");
+  lg.innerHTML = '<b style="background:var(--a1)"></b>Key diambil<b style="background:var(--a2)"></b>Script dijalankan';
+  box.appendChild(lg);
+  var chart = mkdiv("chart");
+  d.days.forEach(function (x) {
+    var col = mkdiv("col"), bars = mkdiv("bars");
+    var k = mkdiv("bar k"), r = mkdiv("bar r");
+    k.style.height = (x.keys / max * 100) + "%"; r.style.height = (x.runs / max * 100) + "%";
+    bars.appendChild(k); bars.appendChild(r); col.appendChild(bars);
+    var s = document.createElement("small");
+    s.textContent = x.d.slice(5) + "\n" + x.keys + " / " + x.runs;
+    s.style.whiteSpace = "pre-line";
+    col.appendChild(s); chart.appendChild(col);
+  });
+  box.appendChild(chart);
+  var h = document.createElement("h3"); h.textContent = "Script paling sering dijalankan"; h.style.fontSize = "14px"; box.appendChild(h);
+  var list = mkdiv("list");
+  if (!d.top.length) list.appendChild(emptyBox("Belum ada data"));
+  d.top.forEach(function (t, i) { list.appendChild(row((i + 1) + ". " + t.id + "  |  " + t.n + "x", [])) });
+  box.appendChild(list);
+}
+$("statBtn").onclick = loadStats;
+
+/* ---------- Log ---------- */
+var LOGLABEL = { use: "✅ Dijalankan", invalid: "❌ Key tidak valid", taken: "⚠ Dipakai akun lain", blocked: "🚫 Diblokir" };
+async function loadLogs() {
+  var d = await api({ action: "logs" }), box = $("loglist");
+  box.textContent = "";
+  if (!d.ok) return;
+  if (!d.logs.length) { box.appendChild(emptyBox("Belum ada aktivitas")); return }
+  d.logs.forEach(function (x) {
+    var t = new Date(x.t).toLocaleString();
+    var txt = t + "  |  " + (LOGLABEL[x.type] || x.type) + "  |  " + (x.key || "-") + "  |  UID " + (x.uid || "-") + (x.script ? "  |  " + x.script : "");
+    var btns = [];
+    if (x.uid) btns.push(["Blokir", async function () {
+      if (!confirm("Blokir UID " + x.uid + "?")) return;
+      var r = await api({ action: "badd", uid: x.uid, note: "dari log" });
+      if (r.ok) { toast("UID diblokir"); loadBL() } else alert(r.message);
+    }, "danger"]);
+    box.appendChild(row(txt, btns));
+  });
+}
+$("logBtn").onclick = loadLogs;
+$("logClr").onclick = async function () {
+  if (!confirm("Hapus semua log?")) return;
+  await api({ action: "logclear" }); toast("Log dihapus"); loadLogs();
+};
+
+/* ---------- Maintenance ---------- */
+async function loadMaint() {
+  var d = await api({ action: "maintget" });
+  if (!d.ok) return;
+  var s = $("mstate");
+  s.textContent = d.on ? "AKTIF" : "NONAKTIF";
+  s.className = "state " + (d.on ? "on" : "off");
+  if (d.on) $("mmsg").value = d.msg;
+}
+$("mOn").onclick = async function () {
+  if (!confirm("Aktifkan maintenance? Semua script berhenti dikirim.")) return;
+  await api({ action: "maintset", on: true, msg: $("mmsg").value }); toast("Maintenance aktif"); loadMaint();
+};
+$("mOff").onclick = async function () {
+  await api({ action: "maintset", on: false }); toast("Maintenance nonaktif"); loadMaint();
+};
 
 if (pass) enter();
 </script>
