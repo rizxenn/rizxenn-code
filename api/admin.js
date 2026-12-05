@@ -1,4 +1,4 @@
-import { redis, json, rateLimit, safeEqual } from "./_lib.js";
+import { redis, json, rateLimit, safeEqual, genKey, dayKey, PERM_EXP } from "./_lib.js";
 
 const ID_RE = /^[a-z0-9_-]{1,32}$/;
 const KEY_RE = /^RIZ(-[0-9A-F]{4}){4}$/;
@@ -93,7 +93,7 @@ export default async function handler(req, res) {
           out = list.map((k, i) => {
             let r = {};
             try { r = JSON.parse(recs[i]) || {}; } catch {}
-            return { key: k.slice(4), createdAt: r.createdAt || 0, expiresAt: r.expiresAt || 0, uid: binds[i] || null };
+            return { key: k.slice(4), createdAt: r.createdAt || 0, expiresAt: r.expiresAt || 0, permanent: !!r.permanent, note: r.note || "", uid: binds[i] || null };
           }).sort((a, c) => c.createdAt - a.createdAt);
         }
         return json(res, 200, { ok: true, keys: out });
@@ -110,6 +110,81 @@ export default async function handler(req, res) {
         const key = String(b.key || "").trim().toUpperCase();
         if (!KEY_RE.test(key)) return json(res, 200, { ok: false, message: "Format key tidak valid" });
         await redis("DEL", "bind:" + key);
+        return json(res, 200, { ok: true });
+      }
+
+      case "keycreate": {
+        const days = Number(b.days);
+        const count = Math.min(20, Math.max(1, parseInt(b.count, 10) || 1));
+        if (!(days >= 0 && days <= 365)) return json(res, 200, { ok: false, message: "Durasi tidak valid" });
+        const note = String(b.note || "").slice(0, 60);
+        const perm = days === 0;
+        const made = [];
+        for (let i = 0; i < count; i++) {
+          const key = genKey();
+          const rec = { createdAt: Date.now(), expiresAt: perm ? PERM_EXP : Date.now() + days * 86400000, permanent: perm, note };
+          const args = ["SET", "key:" + key, JSON.stringify(rec)];
+          if (!perm) args.push("EX", days * 86400);
+          await redis(...args);
+          made.push(key);
+        }
+        return json(res, 200, { ok: true, keys: made });
+      }
+
+      case "blist": {
+        const flat = (await redis("HGETALL", "bl:uids")) || [];
+        const list = [];
+        for (let i = 0; i < flat.length; i += 2) list.push({ uid: flat[i], note: flat[i + 1] });
+        return json(res, 200, { ok: true, list });
+      }
+
+      case "badd": {
+        const uid = String(b.uid || "").trim();
+        if (!/^\d{1,15}$/.test(uid)) return json(res, 200, { ok: false, message: "UID harus angka" });
+        await redis("HSET", "bl:uids", uid, String(b.note || "-").slice(0, 60) || "-");
+        return json(res, 200, { ok: true });
+      }
+
+      case "bdel": {
+        const uid = String(b.uid || "").trim();
+        if (!/^\d{1,15}$/.test(uid)) return json(res, 200, { ok: false, message: "UID tidak valid" });
+        await redis("HDEL", "bl:uids", uid);
+        return json(res, 200, { ok: true });
+      }
+
+      case "stats": {
+        const days = [...Array(7)].map((_, i) => dayKey(6 - i));
+        const kv = await redis("MGET", ...days.map((d) => "stat:key:" + d));
+        const rv = await redis("MGET", ...days.map((d) => "stat:run:" + d));
+        const flat = (await redis("HGETALL", "stat:scripts")) || [];
+        const top = [];
+        for (let i = 0; i < flat.length; i += 2) top.push({ id: flat[i], n: Number(flat[i + 1]) });
+        top.sort((a, c) => c.n - a.n);
+        return json(res, 200, {
+          ok: true,
+          days: days.map((d, i) => ({ d, keys: Number(kv[i] || 0), runs: Number(rv[i] || 0) })),
+          top: top.slice(0, 10)
+        });
+      }
+
+      case "logs": {
+        const rows = (await redis("LRANGE", "log:events", 0, 149)) || [];
+        const logs = rows.map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
+        return json(res, 200, { ok: true, logs });
+      }
+
+      case "logclear":
+        await redis("DEL", "log:events");
+        return json(res, 200, { ok: true });
+
+      case "maintget": {
+        const v = await redis("GET", "cfg:maint");
+        return json(res, 200, { ok: true, on: !!v, msg: v && v !== "1" ? v : "" });
+      }
+
+      case "maintset": {
+        if (b.on) await redis("SET", "cfg:maint", String(b.msg || "").trim().slice(0, 200) || "1");
+        else await redis("DEL", "cfg:maint");
         return json(res, 200, { ok: true });
       }
 
