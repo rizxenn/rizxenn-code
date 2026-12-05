@@ -6,12 +6,12 @@ export default async function handler(req, res) {
   try {
     const token = process.env.GITHUB_TOKEN;
     if (!token) {
-      return res.status(500).json({ error: "GitHub token belum dikonfigurasi" });
+      return res.status(500).json({ error: "GitHub token is not configured" });
     }
 
     const { code, filename } = req.body || {};
     if (!code || typeof code !== "string") {
-      return res.status(400).json({ error: "Kode Lua tidak boleh kosong" });
+      return res.status(400).json({ error: "Lua code must not be empty" });
     }
 
     const safeName = String(filename || "script.lua")
@@ -35,7 +35,7 @@ export default async function handler(req, res) {
 
     const data = await response.json();
     if (!response.ok) {
-      return res.status(response.status).json({ error: data.message || "Gagal membuat Gist" });
+      return res.status(response.status).json({ error: data.message || "Failed to create Gist" });
     }
 
     const host = req.headers["x-forwarded-host"] || req.headers.host;
@@ -48,6 +48,6 @@ export default async function handler(req, res) {
       loadstring: `loadstring(game:HttpGet("${rawUrl}"))()`
     });
   } catch (error) {
-    return res.status(500).json({ error: "Terjadi kesalahan pada server" });
+    return res.status(500).json({ error: "A server error occurred" });
   }
 }
