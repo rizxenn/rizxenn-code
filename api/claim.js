@@ -1,4 +1,4 @@
-import { redis, KEY_TTL, cookies, json, genKey, getKeyRecord } from "./_lib.js";
+import { redis, KEY_TTL, cookies, json, genKey, getKeyRecord, bump } from "./_lib.js";
 
 export default async function handler(req, res) {
   try {
@@ -18,6 +18,7 @@ export default async function handler(req, res) {
     const key = genKey();
     const expiresAt = Date.now() + KEY_TTL * 1000;
     await redis("SET", "key:" + key, JSON.stringify({ createdAt: Date.now(), expiresAt }), "EX", KEY_TTL);
+    await bump("key");
     s.key = key;
     await redis("SET", "sess:" + sid, JSON.stringify(s), "EX", KEY_TTL + 3600);
     return json(res, 200, { ok: true, key, expiresAt });
