@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 export async function redis(...cmd) {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  if (!url || !token) throw new Error("Database is not configured");
+  if (!url || !token) throw new Error("Database belum dikonfigurasi");
   const r = await fetch(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -16,6 +16,7 @@ export async function redis(...cmd) {
 
 export const KEY_TTL = Math.round(Number(process.env.KEY_TTL_HOURS ?? 24) * 3600);
 export const MIN_SECONDS = Number(process.env.MIN_SECONDS ?? 20);
+export const PERM_EXP = 4102444800000; // year 2100 = permanent key
 
 export function genKey() {
   const h = crypto.randomBytes(8).toString("hex").toUpperCase();
@@ -64,18 +65,53 @@ export async function getKeyRecord(key) {
   }
 }
 
+// ---------- Statistik & log (best effort, tidak boleh merusak alur utama) ----------
+export function dayKey(daysAgo = 0) {
+  return new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10);
+}
+
+export async function bump(kind) {
+  try {
+    const k = `stat:${kind}:${dayKey()}`;
+    await redis("INCR", k);
+    await redis("EXPIRE", k, 3456000);
+  } catch {}
+}
+
+export async function logEvent(type, data) {
+  try {
+    await redis("LPUSH", "log:events", JSON.stringify({ t: Date.now(), type, ...data }));
+    await redis("LTRIM", "log:events", 0, 299);
+  } catch {}
+}
+
 export async function checkKey(rawKey, rawUid) {
   const key = String(rawKey || "").trim().toUpperCase();
   const uid = String(rawUid || "").trim();
   if (!/^RIZ(-[0-9A-F]{4}){4}$/.test(key) || !/^\d{1,15}$/.test(uid)) {
     return { ok: false, message: "Invalid key format" };
   }
-  const rec = await getKeyRecord(key);
-  if (!rec) return { ok: false, message: "Key is invalid or has expired" };
 
+  if ((await redis("HEXISTS", "bl:uids", uid)) === 1) {
+    await logEvent("blocked", { key, uid });
+    return { ok: false, message: "This account has been blocked" };
+  }
+
+  const rec = await getKeyRecord(key);
+  if (!rec) {
+    await logEvent("invalid", { key, uid });
+    return { ok: false, message: "Invalid or expired key" };
+  }
+
+  const perm = !!rec.permanent;
   const remaining = Math.max(1, Math.ceil((rec.expiresAt - Date.now()) / 1000));
-  const set = await redis("SET", "bind:" + key, uid, "NX", "EX", remaining);
+  const args = ["SET", "bind:" + key, uid, "NX"];
+  if (!perm) args.push("EX", remaining);
+  const set = await redis(...args);
   const owner = set === "OK" ? uid : await redis("GET", "bind:" + key);
-  if (String(owner) !== uid) return { ok: false, message: "This key is already in use by another user" };
+  if (String(owner) !== uid) {
+    await logEvent("taken", { key, uid });
+    return { ok: false, message: "This key is already used by another account" };
+  }
   return { ok: true, message: "Key valid", remaining };
 }
