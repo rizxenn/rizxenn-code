@@ -121,6 +121,38 @@ export default async function handler(req, res) {
         return json(res, 200, { ok: true, deleted, kept });
       }
 
+      case "publist": {
+        const ids = [];
+        let cursor = "0";
+        do {
+          const r = await redis("SCAN", cursor, "MATCH", "pub:*", "COUNT", 500);
+          cursor = String(r[0]);
+          for (const k of r[1]) ids.push(k.slice(4));
+        } while (cursor !== "0");
+        return json(res, 200, { ok: true, ids: [...new Set(ids)].sort() });
+      }
+
+      case "pubget": {
+        if (!ID_RE.test(id)) return json(res, 200, { ok: false, message: "Nama tidak valid" });
+        const code = await redis("GET", "pub:" + id);
+        return json(res, 200, code == null ? { ok: false, message: "Tidak ditemukan" } : { ok: true, code });
+      }
+
+      case "pubsave": {
+        if (!ID_RE.test(id)) return json(res, 200, { ok: false, message: "Nama tidak valid (a-z, 0-9, _ -, maks 32)" });
+        const code = typeof b.code === "string" ? b.code : "";
+        if (!code.trim()) return json(res, 200, { ok: false, message: "Isi kosong" });
+        if (code.length > 900000) return json(res, 200, { ok: false, message: "Terlalu besar (maks sekitar 900 KB)" });
+        await redis("SET", "pub:" + id, code);
+        return json(res, 200, { ok: true });
+      }
+
+      case "pubdel": {
+        if (!ID_RE.test(id)) return json(res, 200, { ok: false, message: "Nama tidak valid" });
+        await redis("DEL", "pub:" + id);
+        return json(res, 200, { ok: true });
+      }
+
       case "keydel": {
         const key = String(b.key || "").trim().toUpperCase();
         if (!KEY_RE.test(key)) return json(res, 200, { ok: false, message: "Format key tidak valid" });
