@@ -99,6 +99,28 @@ export default async function handler(req, res) {
         return json(res, 200, { ok: true, keys: out });
       }
 
+      case "keywipe": {
+        const keepPerm = !!b.keepPerm;
+        let cursor = "0", deleted = 0, kept = 0;
+        do {
+          const r = await redis("SCAN", cursor, "MATCH", "key:*", "COUNT", 500);
+          cursor = String(r[0]);
+          let names = r[1];
+          if (keepPerm && names.length) {
+            const recs = await redis("MGET", ...names);
+            names = names.filter((k, i) => {
+              try { if (JSON.parse(recs[i]).permanent) { kept++; return false; } } catch {}
+              return true;
+            });
+          }
+          if (names.length) {
+            await redis("DEL", ...names, ...names.map((k) => "bind:" + k.slice(4)));
+            deleted += names.length;
+          }
+        } while (cursor !== "0");
+        return json(res, 200, { ok: true, deleted, kept });
+      }
+
       case "keydel": {
         const key = String(b.key || "").trim().toUpperCase();
         if (!KEY_RE.test(key)) return json(res, 200, { ok: false, message: "Format key tidak valid" });
