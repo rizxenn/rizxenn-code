@@ -192,6 +192,7 @@ select{width:100%;font:inherit;font-size:14px;color:var(--text);background:var(-
       <button class="tab" data-t="t-stats">📊 Statistik</button>
       <button class="tab" data-t="t-logs">📋 Log</button>
       <button class="tab" data-t="t-maint">🛠 Maintenance</button>
+      <button class="tab" data-t="t-pub">🌐 Hosting</button>
     </nav>
 
     <section class="card tabc" id="t-upload">
@@ -302,6 +303,16 @@ select{width:100%;font:inherit;font-size:14px;color:var(--text);background:var(-
         <button class="btn" id="mOff">Nonaktifkan</button>
       </div>
     </section>
+    <section class="card tabc hide" id="t-pub">
+      <h2>Hosting publik (seperti Pastebin)</h2>
+      <p class="desc">Simpan loader di sini dan dapatkan link <code>/p/nama</code>. Link ini terbuka untuk siapa saja, jadi simpan <b>hanya loader</b>, jangan script asli.</p>
+      <div class="field"><input id="pid" placeholder="Nama (contoh: loader)"></div>
+      <div class="field"><input type="file" id="pfile" accept=".lua,.txt"></div>
+      <div class="field"><textarea id="pcode" placeholder="Atau tempel kode loader di sini" spellcheck="false" style="min-height:150px"></textarea></div>
+      <button class="btn" id="psave">Simpan &amp; Buat Link</button>
+      <p class="msg" id="pmsg"></p>
+      <div class="list" id="plist" style="margin-top:16px"></div>
+    </section>
   </main>
 </div>
 
@@ -405,6 +416,7 @@ async function load() {
   loadStats();
   loadLogs();
   loadMaint();
+  loadPub();
 }
 
 async function enter() {
@@ -625,6 +637,49 @@ $("wipeBtn").onclick = async function () {
   if (!d.ok) { alert(d.message || "Gagal"); return }
   toast(d.deleted + " key dihapus" + (d.kept ? ", " + d.kept + " permanen dipertahankan" : ""));
   loadKeys();
+};
+
+/* ---------- Hosting publik ---------- */
+function pubLink(id) { return location.origin + "/p/" + id }
+function pubLoadstring(id) { return 'loadstring(game:HttpGet("' + pubLink(id) + '"))()' }
+function copyText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+  var a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select();
+  try { document.execCommand("copy") } catch (e) {}
+  a.remove(); return Promise.resolve();
+}
+async function loadPub() {
+  var d = await api({ action: "publist" }), box = $("plist");
+  box.textContent = "";
+  if (!d.ok) return;
+  if (!d.ids.length) { box.appendChild(emptyBox("Belum ada file")); return }
+  d.ids.forEach(function (id) {
+    box.appendChild(row(id + "  |  /p/" + id, [
+      ["Salin loadstring", async function () { await copyText(pubLoadstring(id)); toast("Loadstring disalin") }],
+      ["Edit", async function () {
+        var r = await api({ action: "pubget", id: id });
+        if (r.ok) { $("pid").value = id; $("pcode").value = r.code; window.scrollTo(0, 0); toast("Dimuat ke editor") } else alert(r.message);
+      }],
+      ["Hapus", async function () {
+        if (!confirm("Hapus '" + id + "'? Link-nya akan mati.")) return;
+        await api({ action: "pubdel", id: id }); toast("Dihapus"); loadPub();
+      }, "danger"]
+    ]));
+  });
+}
+$("pfile").onchange = async function () {
+  var f = this.files[0]; if (!f) return;
+  $("pcode").value = await f.text();
+  if (!$("pid").value.trim()) $("pid").value = f.name.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+};
+$("psave").onclick = async function () {
+  var id = $("pid").value.trim().toLowerCase();
+  var d = await api({ action: "pubsave", id: id, code: $("pcode").value });
+  var m = $("pmsg");
+  if (d.ok) {
+    m.className = "msg ok"; m.textContent = "Tersimpan. Loadstring: " + pubLoadstring(id);
+    copyText(pubLoadstring(id)); toast("Tersimpan, loadstring disalin"); loadPub();
+  } else { m.className = "msg err"; m.textContent = d.message || "Gagal" }
 };
 
 if (pass) enter();
