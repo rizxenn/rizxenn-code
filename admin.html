@@ -250,6 +250,14 @@ select{width:100%;font:inherit;font-size:14px;color:var(--text);background:var(-
         <button class="btn" id="cbtn">Buat Key</button>
         <div class="field" style="margin-top:12px"><textarea id="cout" readonly style="min-height:70px;display:none"></textarea></div>
       </div>
+      <div class="sub">
+        <h3>Reset semua key</h3>
+        <p class="desc" style="margin-bottom:10px">Menghapus semua key aktif beserta ikatan akunnya. Semua user harus mengambil key baru.</p>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:12px;cursor:pointer">
+          <input type="checkbox" id="wipePerm" style="width:auto;margin:0"> Pertahankan key permanen
+        </label>
+        <button class="danger" id="wipeBtn">Hapus semua key</button>
+      </div>
       <div class="toolbar">
         <input id="kfilter" placeholder="🔍 Cari key atau UID...">
         <button class="btn sm" id="keysBtn">Muat ulang</button>
@@ -606,6 +614,17 @@ $("mOn").onclick = async function () {
 };
 $("mOff").onclick = async function () {
   await api({ action: "maintset", on: false }); toast("Maintenance nonaktif"); loadMaint();
+};
+
+/* ---------- Reset semua key ---------- */
+$("wipeBtn").onclick = async function () {
+  if (!confirm("Hapus SEMUA key? Semua user harus mengambil key baru.")) return;
+  var t = prompt("Ketik HAPUS untuk melanjutkan");
+  if (t !== "HAPUS") { toast("Dibatalkan"); return }
+  var d = await api({ action: "keywipe", keepPerm: $("wipePerm").checked });
+  if (!d.ok) { alert(d.message || "Gagal"); return }
+  toast(d.deleted + " key dihapus" + (d.kept ? ", " + d.kept + " permanen dipertahankan" : ""));
+  loadKeys();
 };
 
 if (pass) enter();
