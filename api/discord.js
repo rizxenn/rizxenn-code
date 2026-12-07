@@ -22,8 +22,12 @@ async function readRaw(req) {
   const chunks = [];
   for await (const c of req) chunks.push(typeof c === "string" ? Buffer.from(c) : c);
   let raw = Buffer.concat(chunks).toString("utf8");
-  if (!raw && req.body) raw = typeof req.body === "string" ? req.body : JSON.stringify(req.body);
-  return raw;
+  let fallback = false;
+  if (!raw && req.body) {
+    fallback = true;
+    raw = typeof req.body === "string" ? req.body : JSON.stringify(req.body);
+  }
+  return { raw, fallback };
 }
 
 // ---------- helper balasan ----------
@@ -258,9 +262,32 @@ async function route(i, req) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") return res.status(405).send("Method not allowed");
-  const raw = await readRaw(req);
-  const ok = verifySig(raw, String(req.headers["x-signature-ed25519"] || ""), String(req.headers["x-signature-timestamp"] || ""), process.env.DISCORD_PUBLIC_KEY || "");
+  const pub = String(process.env.DISCORD_PUBLIC_KEY || "").trim();
+
+  if (req.method !== "POST") {
+    // diagnosa aman (hanya boolean/panjang, tanpa rahasia): /api/discord?debug=1
+    if (req.method === "GET" && req.query?.debug === "1") {
+      let last = null;
+      try { last = JSON.parse(await redis("GET", "dbg:discord")); } catch {}
+      return res.status(200).json({
+        publicKeySet: !!pub,
+        publicKeyLooksValid: /^[0-9a-fA-F]{64}$/.test(pub),
+        publicKeyLength: pub.length,
+        botTokenSet: !!process.env.DISCORD_BOT_TOKEN,
+        appIdSet: !!process.env.DISCORD_APP_ID,
+        lastRequest: last
+      });
+    }
+    return res.status(405).send("Method not allowed");
+  }
+
+  const { raw, fallback } = await readRaw(req);
+  const sig = String(req.headers["x-signature-ed25519"] || "");
+  const ts = String(req.headers["x-signature-timestamp"] || "");
+  const ok = verifySig(raw, sig, ts, pub);
+  try {
+    await redis("SET", "dbg:discord", JSON.stringify({ at: new Date().toISOString(), verified: ok, rawLength: raw.length, usedParsedBodyFallback: fallback, signatureLength: sig.length, timestampLength: ts.length, publicKeyLength: pub.length }), "EX", 3600);
+  } catch {}
   if (!ok) return res.status(401).send("invalid request signature");
 
   let i;
