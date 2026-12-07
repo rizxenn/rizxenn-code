@@ -302,6 +302,11 @@ select{width:100%;font:inherit;font-size:14px;color:var(--text);background:var(-
         <button class="danger" id="mOn">Aktifkan</button>
         <button class="btn" id="mOff">Nonaktifkan</button>
       </div>
+      <div class="sub" style="margin-top:16px">
+        <h3>Discord bot</h3>
+        <p class="desc" style="margin-bottom:10px">Daftarkan perintah <code>/panel</code> ke bot Discord (cukup sekali, atau saat perintah berubah).</p>
+        <button class="btn" id="dcReg">Daftarkan perintah</button>
+      </div>
     </section>
     <section class="card tabc hide" id="t-pub">
       <h2>Hosting publik (seperti Pastebin)</h2>
@@ -370,6 +375,7 @@ function emptyBox(text) {
 }
 
 var allIds = [];
+var allStatus = {};
 function renderList() {
   var q = $("filter").value.toLowerCase(), box = $("list");
   box.textContent = "";
@@ -377,7 +383,13 @@ function renderList() {
   $("cnt").textContent = allIds.length;
   if (!shown.length) { box.appendChild(emptyBox(allIds.length ? "Tidak ada hasil" : "Belum ada script")); return }
   shown.forEach(function (id) {
-    box.appendChild(row(id, [
+    box.appendChild(row(id + "  |  " + (allStatus[id] || "working"), [
+      ["Status", async function () {
+        var order = ["working", "update", "down"], cur = allStatus[id] || "working";
+        var next = order[(order.indexOf(cur) + 1) % 3];
+        var r = await api({ action: "scriptstatus", id: id, status: next });
+        if (r.ok) { allStatus[id] = next; toast(id + ": " + next); renderList() } else alert(r.message);
+      }],
       ["Edit", async function () {
         var d = await api({ action: "get", id: id });
         if (d.ok) { $("sid").value = id; $("code").value = d.code; showTab("t-edit"); window.scrollTo(0, 0); toast("Script dimuat ke editor") }
@@ -409,7 +421,7 @@ async function loadMap() {
 
 async function load() {
   var d = await api({ action: "list" });
-  if (d.ok) { allIds = d.ids; renderList() }
+  if (d.ok) { allIds = d.ids; allStatus = d.status || {}; renderList() }
   loadMap();
   loadKeys();
   loadBL();
@@ -680,6 +692,11 @@ $("psave").onclick = async function () {
     m.className = "msg ok"; m.textContent = "Tersimpan. Loadstring: " + pubLoadstring(id);
     copyText(pubLoadstring(id)); toast("Tersimpan, loadstring disalin"); loadPub();
   } else { m.className = "msg err"; m.textContent = d.message || "Gagal" }
+};
+
+$("dcReg").onclick = async function () {
+  var d = await api({ action: "dcregister" });
+  if (d.ok) toast("Perintah /panel terdaftar"); else alert(d.message || "Gagal");
 };
 
 if (pass) enter();
