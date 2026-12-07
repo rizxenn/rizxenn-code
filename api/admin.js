@@ -14,6 +14,45 @@ async function listScripts() {
   return [...new Set(ids)].sort();
 }
 
+// ---------- Penyimpanan loader publik dengan pemecahan (chunk) ----------
+// Upstash membatasi ukuran satu request (~1 MB), jadi isi besar dipecah per 300.000 karakter.
+const CHUNK = 300000;
+const PUB_MAX = 3000000;
+
+async function pubWrite(id, code) {
+  const parts = [];
+  let i = 0;
+  while (i < code.length) {
+    let end = Math.min(i + CHUNK, code.length);
+    const c = code.charCodeAt(end - 1);
+    if (end < code.length && c >= 0xd800 && c <= 0xdbff) end--; // jangan memotong pasangan surrogate
+    parts.push(code.slice(i, end));
+    i = end;
+  }
+  const oldN = Number(await redis("GET", "pubn:" + id)) || 1;
+  await redis("SET", "pub:" + id, parts[0]);
+  for (let k = 1; k < parts.length; k++) await redis("SET", `pubx:${id}:${k}`, parts[k]);
+  for (let k = parts.length; k < oldN; k++) await redis("DEL", `pubx:${id}:${k}`);
+  if (parts.length > 1) await redis("SET", "pubn:" + id, String(parts.length));
+  else await redis("DEL", "pubn:" + id);
+}
+
+async function pubRead(id) {
+  const first = await redis("GET", "pub:" + id);
+  if (first == null) return null;
+  const n = Number(await redis("GET", "pubn:" + id)) || 1;
+  if (n <= 1) return first;
+  const rest = await redis("MGET", ...Array.from({ length: n - 1 }, (_, k) => `pubx:${id}:${k + 1}`));
+  return first + rest.map((x) => x || "").join("");
+}
+
+async function pubDelAll(id) {
+  const n = Number(await redis("GET", "pubn:" + id)) || 1;
+  const keys = ["pub:" + id, "pubn:" + id];
+  for (let k = 1; k < n; k++) keys.push(`pubx:${id}:${k}`);
+  await redis("DEL", ...keys);
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { ok: false, message: "Method not allowed" });
   try {
@@ -30,8 +69,12 @@ export default async function handler(req, res) {
       case "ping":
         return json(res, 200, { ok: true });
 
-      case "list":
-        return json(res, 200, { ok: true, ids: await listScripts() });
+      case "list": {
+        const flat = (await redis("HGETALL", "cfg:status")) || [];
+        const status = {};
+        for (let i = 0; i < flat.length; i += 2) status[flat[i]] = flat[i + 1];
+        return json(res, 200, { ok: true, ids: await listScripts(), status });
+      }
 
       case "get": {
         if (!ID_RE.test(id)) return json(res, 200, { ok: false, message: "ID tidak valid" });
@@ -134,7 +177,7 @@ export default async function handler(req, res) {
 
       case "pubget": {
         if (!ID_RE.test(id)) return json(res, 200, { ok: false, message: "Nama tidak valid" });
-        const code = await redis("GET", "pub:" + id);
+        const code = await pubRead(id);
         return json(res, 200, code == null ? { ok: false, message: "Tidak ditemukan" } : { ok: true, code });
       }
 
@@ -142,14 +185,38 @@ export default async function handler(req, res) {
         if (!ID_RE.test(id)) return json(res, 200, { ok: false, message: "Nama tidak valid (a-z, 0-9, _ -, maks 32)" });
         const code = typeof b.code === "string" ? b.code : "";
         if (!code.trim()) return json(res, 200, { ok: false, message: "Isi kosong" });
-        if (code.length > 900000) return json(res, 200, { ok: false, message: "Terlalu besar (maks sekitar 900 KB)" });
-        await redis("SET", "pub:" + id, code);
+        if (code.length > PUB_MAX) return json(res, 200, { ok: false, message: "Terlalu besar (maks sekitar 3 MB)" });
+        await pubWrite(id, code);
         return json(res, 200, { ok: true });
       }
 
       case "pubdel": {
         if (!ID_RE.test(id)) return json(res, 200, { ok: false, message: "Nama tidak valid" });
-        await redis("DEL", "pub:" + id);
+        await pubDelAll(id);
+        return json(res, 200, { ok: true });
+      }
+
+      case "scriptstatus": {
+        const st = String(b.status || "");
+        if (!ID_RE.test(id)) return json(res, 200, { ok: false, message: "ID tidak valid" });
+        if (!["working", "update", "down"].includes(st)) return json(res, 200, { ok: false, message: "Status tidak valid" });
+        await redis("HSET", "cfg:status", id, st);
+        return json(res, 200, { ok: true });
+      }
+
+      case "dcregister": {
+        const app = process.env.DISCORD_APP_ID, tok = process.env.DISCORD_BOT_TOKEN;
+        if (!app || !tok) return json(res, 200, { ok: false, message: "DISCORD_APP_ID / DISCORD_BOT_TOKEN belum diisi di Vercel" });
+        const r = await fetch(`https://discord.com/api/v10/applications/${app}/commands`, {
+          method: "PUT",
+          headers: { Authorization: "Bot " + tok, "Content-Type": "application/json" },
+          body: JSON.stringify([{ name: "panel", description: "Post the RIZXENN premium panel in this channel", type: 1, default_member_permissions: "8", dm_permission: false }])
+        });
+        if (!r.ok) {
+          let t = "";
+          try { t = (await r.json()).message; } catch {}
+          return json(res, 200, { ok: false, message: "Discord menolak: " + (t || r.status) });
+        }
         return json(res, 200, { ok: true });
       }
 
@@ -176,7 +243,7 @@ export default async function handler(req, res) {
         const made = [];
         for (let i = 0; i < count; i++) {
           const key = genKey();
-          const rec = { createdAt: Date.now(), expiresAt: perm ? PERM_EXP : Date.now() + days * 86400000, permanent: perm, note };
+          const rec = { createdAt: Date.now(), expiresAt: perm ? PERM_EXP : Date.now() + days * 86400000, permanent: perm, premium: true, note };
           const args = ["SET", "key:" + key, JSON.stringify(rec)];
           if (!perm) args.push("EX", days * 86400);
           await redis(...args);
