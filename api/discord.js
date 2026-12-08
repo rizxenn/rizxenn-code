@@ -181,29 +181,93 @@ async function giveRole(i, did) {
   return msg(r.ok ? "**" + ROLE_NAME + "** role granted ✅" : "Could not give the role (the bot's role must be above **" + ROLE_NAME + "**). Contact staff.");
 }
 
-async function getScript(req) {
-  const host = req.headers["x-forwarded-host"] || req.headers.host;
-  const id = process.env.LOADER_ID || "loader";
-  return msg("```lua\nloadstring(game:HttpGet(\"https://" + host + "/p/" + id + "\"))()\n```\nRun this in your executor, then enter your key.");
+async function getScript() {
+  const flat = (await redis("HGETALL", "cfg:games")) || [];
+  const games = [];
+  for (let i = 0; i < flat.length; i += 2) {
+    try {
+      const g = JSON.parse(flat[i + 1]);
+      if (g && g.id && g.name && g.raw) games.push(g);
+    } catch {}
+  }
+  games.sort((a, b) => a.name.localeCompare(b.name));
+  if (!games.length) return msg("No games are configured yet. Please contact staff.");
+
+  const statusLabel = { working: "Working", update: "Updating", down: "Down" };
+  const options = games.slice(0, 25).map((g) => ({
+    label: String(g.name).slice(0, 100),
+    value: String(g.id).slice(0, 100),
+    description: (statusLabel[g.status] || "Working").slice(0, 100)
+  }));
+
+  return {
+    type: 4,
+    data: {
+      content: "🎮 **Choose the game you want to get a script for:**",
+      flags: 64,
+      components: [{
+        type: 1,
+        components: [{
+          type: 3,
+          custom_id: "game_script_select",
+          placeholder: "Select a game...",
+          min_values: 1,
+          max_values: 1,
+          options
+        }]
+      }]
+    }
+  };
+}
+
+async function selectedGameScript(i) {
+  const id = String(i.data.values?.[0] || "");
+  if (!/^[a-z0-9_-]{1,32}$/.test(id)) return msg("Invalid game selection.");
+  const raw = await redis("HGET", "cfg:games", id);
+  if (!raw) return msg("This game is no longer available. Press **Get Script** again.");
+
+  let game;
+  try { game = JSON.parse(raw); } catch {}
+  if (!game || !game.name || !game.raw) return msg("Game configuration is invalid. Please contact staff.");
+  if (game.status === "update") return msg("**" + String(game.name).slice(0, 100) + "** is currently being updated. Please try again later.");
+  if (game.status === "down") return msg("**" + String(game.name).slice(0, 100) + "** is currently unavailable.");
+
+  let url;
+  try { url = new URL(game.raw); } catch {}
+  if (!url || url.protocol !== "https:" || url.username || url.password) {
+    return msg("The script link for this game is invalid. Please contact staff.");
+  }
+
+  return msg("✅ **" + String(game.name).slice(0, 100) + " script**\n```lua\nloadstring(game:HttpGet(" + JSON.stringify(url.href) + "))()\n```");
 }
 
 async function gameStatus() {
-  const ids = [];
-  let cursor = "0";
-  do {
-    const r = await redis("SCAN", cursor, "MATCH", "script:*", "COUNT", 500);
-    cursor = String(r[0]);
-    for (const k of r[1]) ids.push(k.slice(7));
-  } while (cursor !== "0");
-  ids.sort();
-  const flat = (await redis("HGETALL", "cfg:status")) || [];
-  const st = {};
-  for (let k = 0; k < flat.length; k += 2) st[flat[k]] = flat[k + 1];
+  const flatGames = (await redis("HGETALL", "cfg:games")) || [];
   const icon = { working: "🟢", update: "🟡", down: "🔴" };
-  let text = ids.map((id) => (icon[st[id]] || "🟢") + " " + id + (st[id] && st[id] !== "working" ? " (" + st[id] + ")" : "")).join("\n");
-  if (!text) text = "No scripts yet.";
-  if (text.length > 3800) text = text.slice(0, 3800) + "\n...";
-  return embed({ title: "Game status", description: text, footer: { text: "🟢 working  🟡 updating  🔴 down" } });
+  let lines = [];
+  for (let i = 0; i < flatGames.length; i += 2) {
+    try {
+      const g = JSON.parse(flatGames[i + 1]);
+      if (g && g.name) lines.push((icon[g.status] || "🟢") + " " + g.name + (g.status && g.status !== "working" ? " (" + g.status + ")" : ""));
+    } catch {}
+  }
+  if (!lines.length) {
+    const ids = [];
+    let cursor = "0";
+    do {
+      const r = await redis("SCAN", cursor, "MATCH", "script:*", "COUNT", 500);
+      cursor = String(r[0]);
+      for (const k of r[1]) ids.push(k.slice(7));
+    } while (cursor !== "0");
+    ids.sort();
+    const flat = (await redis("HGETALL", "cfg:status")) || [];
+    const st = {};
+    for (let k = 0; k < flat.length; k += 2) st[flat[k]] = flat[k + 1];
+    lines = ids.map((id) => (icon[st[id]] || "🟢") + " " + id + (st[id] && st[id] !== "working" ? " (" + st[id] + ")" : ""));
+  }
+  let description = lines.join("\n") || "No games yet.";
+  if (description.length > 3800) description = description.slice(0, 3800) + "\n...";
+  return embed({ title: "Game status", description, footer: { text: "🟢 working  🟡 updating  🔴 down" } });
 }
 
 async function sendReport(did, v) {
@@ -239,7 +303,8 @@ async function route(i, req) {
   if (i.type === 3) {
     switch (i.data.custom_id) {
       case "redeem": return modal("m_redeem", "Redeem Key", [{ id: "key", label: "Your key", ph: "RIZ-XXXX-XXXX-XXXX-XXXX", max: 40 }]);
-      case "script": return getScript(req);
+      case "script": return getScript();
+      case "game_script_select": return selectedGameScript(i);
       case "role": return giveRole(i, did);
       case "reset": return resetUid(did);
       case "stats": return stats(did);
