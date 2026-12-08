@@ -69,6 +69,45 @@ export default async function handler(req, res) {
       case "ping":
         return json(res, 200, { ok: true });
 
+      case "gamelist": {
+        const flat = (await redis("HGETALL", "cfg:games")) || [];
+        const games = [];
+        for (let i = 0; i < flat.length; i += 2) {
+          try {
+            const g = JSON.parse(flat[i + 1]);
+            if (g && g.id && g.name && g.raw) games.push(g);
+          } catch {}
+        }
+        games.sort((a, c) => a.name.localeCompare(c.name));
+        return json(res, 200, { ok: true, games });
+      }
+
+      case "gamesave": {
+        const gameId = String(b.id || "").trim().toLowerCase();
+        const name = String(b.name || "").trim().slice(0, 80);
+        const raw = String(b.raw || "").trim();
+        const status = String(b.status || "working");
+        if (!ID_RE.test(gameId)) return json(res, 200, { ok: false, message: "ID game tidak valid (a-z, 0-9, _ -, maks 32)" });
+        if (!name) return json(res, 200, { ok: false, message: "Nama game wajib diisi" });
+        if (!["working", "update", "down"].includes(status)) return json(res, 200, { ok: false, message: "Status game tidak valid" });
+        if (raw.length > 2000) return json(res, 200, { ok: false, message: "Link RAW terlalu panjang" });
+        let parsed;
+        try { parsed = new URL(raw); } catch {}
+        if (!parsed || parsed.protocol !== "https:" || parsed.username || parsed.password) {
+          return json(res, 200, { ok: false, message: "Link RAW harus berupa URL HTTPS yang valid" });
+        }
+        const game = { id: gameId, name, raw: parsed.href, status };
+        await redis("HSET", "cfg:games", gameId, JSON.stringify(game));
+        return json(res, 200, { ok: true });
+      }
+
+      case "gamedelete": {
+        const gameId = String(b.id || "").trim().toLowerCase();
+        if (!ID_RE.test(gameId)) return json(res, 200, { ok: false, message: "ID game tidak valid" });
+        await redis("HDEL", "cfg:games", gameId);
+        return json(res, 200, { ok: true });
+      }
+
       case "list": {
         const flat = (await redis("HGETALL", "cfg:status")) || [];
         const status = {};
