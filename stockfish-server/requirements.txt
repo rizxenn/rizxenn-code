@@ -1,0 +1,2 @@
+# No third-party Python packages are required.
+# The API uses only the Python standard library; Stockfish is installed by Dockerfile.
