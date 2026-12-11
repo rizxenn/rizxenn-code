@@ -96,6 +96,7 @@ class Stockfish:
             line = line.strip()
 
             if line.startswith("info "):
+                # Each MultiPV rank is reported independently by UCI.
                 rank_match = re.search(r"\bmultipv\s+(\d+)", line)
                 rank = int(rank_match.group(1)) if rank_match else 1
                 depth_match = re.search(r"\bdepth\s+(\d+)", line)
@@ -118,6 +119,7 @@ class Stockfish:
                 bestmove = parts[1] if len(parts) > 1 else None
                 break
 
+        # Scores are converted from side-to-move POV to White POV for the Lua client.
         sign = 1 if fen.split()[1] == "w" else -1
         candidates = []
         for rank in sorted(lines):
@@ -141,6 +143,7 @@ class Stockfish:
                 "depth": item.get("depth", depth),
             })
 
+        # Keep the original response fields for backward compatibility.
         primary = candidates[0] if candidates else {}
         primary_best = primary.get("best") or bestmove
         return {
