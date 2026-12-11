@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import threading
+from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -31,6 +32,13 @@ THREADS = max(1, min(16, int(os.environ.get("ENGINE_THREADS", "2"))))
 HASH_MB = max(16, min(2048, int(os.environ.get("ENGINE_HASH_MB", "256"))))
 MULTIPV = max(1, min(5, int(os.environ.get("ENGINE_MULTIPV", "3"))))
 ENGINE_LOCK = threading.Lock()
+STATE_LOCK = threading.Lock()   # melindungi status pencarian yang sedang berjalan
+CACHE_LOCK = threading.Lock()
+CACHE_MAX = max(0, int(os.environ.get("CACHE_MAX", "500")))   # jumlah posisi yang disimpan; 0 = nonaktif
+CACHE = OrderedDict()
+CURRENT = {"prio": -1}          # prioritas pencarian yang sedang jalan (-1 = engine menganggur)
+LATEST = {0: 0, 1: 0}           # nomor permintaan terbaru per prioritas (0 = prefetch, 1 = utama)
+SEQ = [0]
 ENGINE = None
 UCI_MOVE = re.compile(r"^[a-h][1-8][a-h][1-8][qrbn]?$")
 
@@ -82,6 +90,8 @@ class Stockfish:
         raise RuntimeError("Stockfish binary not usable: %s" % last_error)
 
     def _start(self, path):
+        self._write_lock = threading.Lock()
+        self.stop_requested = False
         self.path = path
         self.name = "stockfish"
         self.proc = subprocess.Popen(
@@ -101,12 +111,22 @@ class Stockfish:
         self.send(f"setoption name Threads value {THREADS}")
         self.send(f"setoption name Hash value {HASH_MB}")
         self.send(f"setoption name MultiPV value {MULTIPV}")
+        self.send("setoption name UCI_ShowWDL value true")   # peluang menang/seri/kalah dari engine sendiri
         self.send("isready")
         self.wait_for("readyok")
 
     def send(self, command):
-        self.proc.stdin.write(command + "\n")
-        self.proc.stdin.flush()
+        with self._write_lock:
+            self.proc.stdin.write(command + "\n")
+            self.proc.stdin.flush()
+
+    def stop(self):
+        """Hentikan pencarian yang sedang berjalan (dipanggil dari thread lain). Engine tetap membalas bestmove."""
+        self.stop_requested = True
+        try:
+            self.send("stop")
+        except Exception:
+            pass
 
     def wait_for(self, marker):
         while True:
@@ -118,6 +138,7 @@ class Stockfish:
 
     def analyse(self, fen, depth):
         # Tanpa "ucinewgame": tabel hash dipertahankan antar posisi supaya analisis berurutan makin cepat.
+        self.stop_requested = False
         self.send("position fen " + fen)
         self.send(f"go depth {depth} movetime {MOVETIME_MS}")
 
@@ -136,6 +157,7 @@ class Stockfish:
                 depth_match = re.search(r"\bdepth\s+(\d+)", line)
                 cp_match = re.search(r"\bscore cp (-?\d+)", line)
                 mate_match = re.search(r"\bscore mate (-?\d+)", line)
+                wdl_match = re.search(r"\bwdl (\d+) (\d+) (\d+)", line)
                 pv_match = re.search(r"\bpv (.+)$", line)
                 if pv_match:
                     entry = lines.setdefault(rank, {})
@@ -148,6 +170,8 @@ class Stockfish:
                         entry["mate"] = int(mate_match.group(1))
                         entry["score"] = None
                     entry["pv"] = pv_match.group(1)
+                    if wdl_match:
+                        entry["wdl"] = [int(wdl_match.group(i)) for i in (1, 2, 3)]
             elif line.startswith("bestmove "):
                 parts = line.split()
                 bestmove = parts[1] if len(parts) > 1 else None
@@ -168,12 +192,16 @@ class Stockfish:
                 score *= sign
             if mate is not None:
                 mate *= sign
+            wdl = item.get("wdl")
+            if wdl and sign == -1:
+                wdl = [wdl[2], wdl[1], wdl[0]]   # tukar menang/kalah supaya dari sisi Putih
             candidates.append({
                 "rank": rank,
                 "best": move,
                 "score": score,
                 "mate": mate,
                 "pv": pv,
+                "wdl": wdl,
                 "depth": item.get("depth", depth),
             })
 
@@ -185,6 +213,8 @@ class Stockfish:
             "score": primary.get("score"),
             "mate": primary.get("mate"),
             "pv": primary.get("pv", ""),
+            "wdl": primary.get("wdl"),
+            "stopped": self.stop_requested,
             "depth": primary.get("depth", depth),
             "multipv": len(candidates),
             "candidates": candidates[:MULTIPV],
@@ -196,6 +226,67 @@ def get_engine():
     if ENGINE is None:
         ENGINE = Stockfish()
     return ENGINE
+
+
+def cache_key(fen, depth):
+    # Hanya 4 field pertama FEN (tanpa penghitung langkah) supaya posisi yang sama dari game berbeda tetap kena cache.
+    return (" ".join(fen.split()[:4]), depth, MULTIPV, MOVETIME_MS)
+
+
+def cache_get(key):
+    if CACHE_MAX <= 0:
+        return None
+    with CACHE_LOCK:
+        hit = CACHE.get(key)
+        if hit is not None:
+            CACHE.move_to_end(key)
+        return hit
+
+
+def cache_put(key, value):
+    if CACHE_MAX <= 0:
+        return
+    with CACHE_LOCK:
+        CACHE[key] = value
+        CACHE.move_to_end(key)
+        while len(CACHE) > CACHE_MAX:
+            CACHE.popitem(last=False)
+
+
+def run_analysis(fen, depth, prio):
+    """Jalankan analisis dengan cache, pembatalan pencarian usang, dan antrean sederhana."""
+    key = cache_key(fen, depth)
+    hit = cache_get(key)
+    if hit is not None:
+        out = dict(hit)
+        out["cached"] = True
+        return 200, out
+
+    with STATE_LOCK:
+        SEQ[0] += 1
+        seq = SEQ[0]
+        LATEST[prio] = seq
+        # Permintaan baru dengan prioritas sama/lebih tinggi menghentikan pencarian lama yang sudah tidak relevan.
+        if CURRENT["prio"] >= 0 and prio >= CURRENT["prio"] and ENGINE is not None:
+            ENGINE.stop()
+
+    with ENGINE_LOCK:
+        with STATE_LOCK:
+            # Sudah ada permintaan yang lebih baru: jawaban ini tidak akan dipakai klien, lewati supaya tidak membuang CPU.
+            superseded = seq < LATEST[prio] or (prio == 0 and seq < LATEST[1])
+            if not superseded:
+                CURRENT["prio"] = prio
+        if superseded:
+            return 409, {"error": "superseded"}
+        try:
+            result = get_engine().analyse(fen, depth)
+        finally:
+            with STATE_LOCK:
+                CURRENT["prio"] = -1
+
+    if not result.get("stopped") and result.get("best"):
+        cache_put(key, result)
+    return 200, result
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -211,7 +302,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
-            info = {"ok": True, "engine": "stockfish", "multipv": MULTIPV, "movetime_ms": MOVETIME_MS}
+            info = {"ok": True, "engine": "stockfish", "multipv": MULTIPV, "movetime_ms": MOVETIME_MS,
+                    "cache_size": len(CACHE), "cache_max": CACHE_MAX}
             if ENGINE is not None:
                 info["engine_name"] = ENGINE.name
             return self.respond(200, info)
@@ -231,11 +323,12 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return self.respond(400, {"error": "invalid_depth"})
         depth = max(1, min(MAX_DEPTH, requested_depth))
+        # prio=1: analisis utama (default), prio=0: prefetch di latar
+        prio = 0 if params.get("prio", ["1"])[0] == "0" else 1
 
         try:
-            with ENGINE_LOCK:
-                result = get_engine().analyse(fen, depth)
-            return self.respond(200, result)
+            status, result = run_analysis(fen, depth, prio)
+            return self.respond(status, result)
         except Exception:
             return self.respond(500, {"error": "engine_error"})
 
