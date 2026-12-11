@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Authenticated Stockfish API with MultiPV candidate lines for RIZXENN."""
 
+import hmac
 import json
 import os
 import re
@@ -13,7 +14,18 @@ from urllib.parse import parse_qs, urlparse
 HOST = "0.0.0.0"
 PORT = int(os.environ.get("PORT", "8765"))
 API_KEY = os.environ.get("API_KEY", "")
-ENGINE_PATH = os.environ.get("STOCKFISH_PATH") or shutil.which("stockfish") or "/usr/games/stockfish"
+# Urutan pencarian binary: STOCKFISH_PATH, Stockfish resmi terbaru dari Dockerfile, lalu versi apt.
+ENGINE_CANDIDATES = [
+    p for p in (
+        os.environ.get("STOCKFISH_PATH"),
+        "/usr/local/bin/stockfish-new",
+        shutil.which("stockfish"),
+        "/usr/games/stockfish",
+    ) if p
+]
+ENGINE_PATH = ENGINE_CANDIDATES[0] if ENGINE_CANDIDATES else "stockfish"
+# Batas waktu per analisis (ms). Stockfish berhenti di depth ATAU waktu ini, mana yang tercapai duluan.
+MOVETIME_MS = max(100, min(20000, int(os.environ.get("MOVETIME_MS", "1500"))))
 MAX_DEPTH = max(1, min(40, int(os.environ.get("MAX_DEPTH", "30"))))
 THREADS = max(1, min(16, int(os.environ.get("ENGINE_THREADS", "2"))))
 HASH_MB = max(16, min(2048, int(os.environ.get("ENGINE_HASH_MB", "256"))))
@@ -54,14 +66,38 @@ def valid_fen(fen):
 
 class Stockfish:
     def __init__(self):
-        if not os.path.isfile(ENGINE_PATH) and not shutil.which(ENGINE_PATH):
-            raise RuntimeError("Stockfish binary not found")
+        last_error = None
+        for path in ENGINE_CANDIDATES or [ENGINE_PATH]:
+            if not os.path.isfile(path) and not shutil.which(path):
+                continue
+            try:
+                self._start(path)
+                return
+            except Exception as exc:  # binary tidak cocok dengan CPU, dll. -> coba kandidat berikutnya
+                last_error = exc
+                try:
+                    self.proc.kill()
+                except Exception:
+                    pass
+        raise RuntimeError("Stockfish binary not usable: %s" % last_error)
+
+    def _start(self, path):
+        self.path = path
+        self.name = "stockfish"
         self.proc = subprocess.Popen(
-            [ENGINE_PATH], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            [path], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, text=True, bufsize=1
         )
         self.send("uci")
-        self.wait_for("uciok")
+        while True:
+            line = self.proc.stdout.readline()
+            if not line:
+                raise RuntimeError("Stockfish stopped unexpectedly")
+            line = line.strip()
+            if line.startswith("id name "):
+                self.name = line[8:]
+            if line == "uciok":
+                break
         self.send(f"setoption name Threads value {THREADS}")
         self.send(f"setoption name Hash value {HASH_MB}")
         self.send(f"setoption name MultiPV value {MULTIPV}")
@@ -81,11 +117,9 @@ class Stockfish:
                 return
 
     def analyse(self, fen, depth):
-        self.send("ucinewgame")
-        self.send("isready")
-        self.wait_for("readyok")
+        # Tanpa "ucinewgame": tabel hash dipertahankan antar posisi supaya analisis berurutan makin cepat.
         self.send("position fen " + fen)
-        self.send("go depth " + str(depth))
+        self.send(f"go depth {depth} movetime {MOVETIME_MS}")
 
         bestmove = None
         lines = {}
@@ -177,12 +211,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
-            return self.respond(200, {"ok": True, "engine": "stockfish", "multipv": MULTIPV})
+            info = {"ok": True, "engine": "stockfish", "multipv": MULTIPV, "movetime_ms": MOVETIME_MS}
+            if ENGINE is not None:
+                info["engine_name"] = ENGINE.name
+            return self.respond(200, info)
         if parsed.path != "/analyse":
             return self.respond(404, {"error": "not_found"})
         if not API_KEY:
             return self.respond(503, {"error": "server_api_key_not_configured"})
-        if self.headers.get("X-API-Key", "") != API_KEY:
+        if not hmac.compare_digest(self.headers.get("X-API-Key", "").encode("utf-8"), API_KEY.encode("utf-8")):
             return self.respond(401, {"error": "unauthorized"})
 
         params = parse_qs(parsed.query)
@@ -211,6 +248,6 @@ if __name__ == "__main__":
         raise SystemExit("Set API_KEY in Railway Variables before starting.")
     print(
         f"Starting Stockfish API on {HOST}:{PORT}; engine={ENGINE_PATH}; "
-        f"depth<={MAX_DEPTH}; MultiPV={MULTIPV}; threads={THREADS}; hash={HASH_MB}MB"
+        f"depth<={MAX_DEPTH}; movetime={MOVETIME_MS}ms; MultiPV={MULTIPV}; threads={THREADS}; hash={HASH_MB}MB"
     )
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
