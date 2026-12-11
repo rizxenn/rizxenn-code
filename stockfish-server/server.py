@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Authenticated HTTP wrapper for a local Stockfish UCI binary."""
+"""Authenticated Stockfish API with MultiPV candidate lines for RIZXENN."""
 
 import json
 import os
@@ -17,8 +17,11 @@ ENGINE_PATH = os.environ.get("STOCKFISH_PATH") or shutil.which("stockfish") or "
 MAX_DEPTH = max(1, min(40, int(os.environ.get("MAX_DEPTH", "30"))))
 THREADS = max(1, min(16, int(os.environ.get("ENGINE_THREADS", "2"))))
 HASH_MB = max(16, min(2048, int(os.environ.get("ENGINE_HASH_MB", "256"))))
+MULTIPV = max(1, min(5, int(os.environ.get("ENGINE_MULTIPV", "3"))))
 ENGINE_LOCK = threading.Lock()
 ENGINE = None
+UCI_MOVE = re.compile(r"^[a-h][1-8][a-h][1-8][qrbn]?$")
+
 
 def valid_fen(fen):
     # Strictly validate all six FEN fields; disallow newlines/UCI command injection.
@@ -48,6 +51,7 @@ def valid_fen(fen):
             return False
     return True
 
+
 class Stockfish:
     def __init__(self):
         if not os.path.isfile(ENGINE_PATH) and not shutil.which(ENGINE_PATH):
@@ -60,6 +64,7 @@ class Stockfish:
         self.wait_for("uciok")
         self.send(f"setoption name Threads value {THREADS}")
         self.send(f"setoption name Hash value {HASH_MB}")
+        self.send(f"setoption name MultiPV value {MULTIPV}")
         self.send("isready")
         self.wait_for("readyok")
 
@@ -81,42 +86,80 @@ class Stockfish:
         self.wait_for("readyok")
         self.send("position fen " + fen)
         self.send("go depth " + str(depth))
-        best, score, mate, pv, actual_depth = None, None, None, "", 0
+
+        bestmove = None
+        lines = {}
         while True:
             line = self.proc.stdout.readline()
             if not line:
                 raise RuntimeError("Stockfish stopped unexpectedly")
             line = line.strip()
+
             if line.startswith("info "):
-                d = re.search(r"\bdepth (\d+)", line)
-                s = re.search(r"\bscore cp (-?\d+)", line)
-                m = re.search(r"\bscore mate (-?\d+)", line)
-                p = re.search(r"\bpv (.+)$", line)
-                if d:
-                    actual_depth = int(d.group(1))
-                if s:
-                    score, mate = int(s.group(1)), None
-                if m:
-                    mate, score = int(m.group(1)), None
-                if p:
-                    pv = p.group(1)
+                rank_match = re.search(r"\bmultipv\s+(\d+)", line)
+                rank = int(rank_match.group(1)) if rank_match else 1
+                depth_match = re.search(r"\bdepth\s+(\d+)", line)
+                cp_match = re.search(r"\bscore cp (-?\d+)", line)
+                mate_match = re.search(r"\bscore mate (-?\d+)", line)
+                pv_match = re.search(r"\bpv (.+)$", line)
+                if pv_match:
+                    entry = lines.setdefault(rank, {})
+                    if depth_match:
+                        entry["depth"] = int(depth_match.group(1))
+                    if cp_match:
+                        entry["score"] = int(cp_match.group(1))
+                        entry["mate"] = None
+                    elif mate_match:
+                        entry["mate"] = int(mate_match.group(1))
+                        entry["score"] = None
+                    entry["pv"] = pv_match.group(1)
             elif line.startswith("bestmove "):
                 parts = line.split()
-                best = parts[1] if len(parts) > 1 else None
+                bestmove = parts[1] if len(parts) > 1 else None
                 break
-        # Return scores from White's perspective, as expected by the Lua client.
-        if fen.split()[1] == "b":
+
+        sign = 1 if fen.split()[1] == "w" else -1
+        candidates = []
+        for rank in sorted(lines):
+            item = lines[rank]
+            pv = item.get("pv", "")
+            move = pv.split()[0] if pv else None
+            if not move or not UCI_MOVE.fullmatch(move):
+                continue
+            score = item.get("score")
+            mate = item.get("mate")
             if score is not None:
-                score = -score
+                score *= sign
             if mate is not None:
-                mate = -mate
-        return {"best": best, "score": score, "mate": mate, "pv": pv, "depth": actual_depth}
+                mate *= sign
+            candidates.append({
+                "rank": rank,
+                "best": move,
+                "score": score,
+                "mate": mate,
+                "pv": pv,
+                "depth": item.get("depth", depth),
+            })
+
+        primary = candidates[0] if candidates else {}
+        primary_best = primary.get("best") or bestmove
+        return {
+            "best": primary_best,
+            "score": primary.get("score"),
+            "mate": primary.get("mate"),
+            "pv": primary.get("pv", ""),
+            "depth": primary.get("depth", depth),
+            "multipv": len(candidates),
+            "candidates": candidates[:MULTIPV],
+        }
+
 
 def get_engine():
     global ENGINE
     if ENGINE is None:
         ENGINE = Stockfish()
     return ENGINE
+
 
 class Handler(BaseHTTPRequestHandler):
     def respond(self, status, payload):
@@ -131,13 +174,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
-            return self.respond(200, {"ok": True, "engine": "stockfish"})
+            return self.respond(200, {"ok": True, "engine": "stockfish", "multipv": MULTIPV})
         if parsed.path != "/analyse":
             return self.respond(404, {"error": "not_found"})
         if not API_KEY:
             return self.respond(503, {"error": "server_api_key_not_configured"})
         if self.headers.get("X-API-Key", "") != API_KEY:
             return self.respond(401, {"error": "unauthorized"})
+
         params = parse_qs(parsed.query)
         fen = params.get("fen", [""])[0]
         if not valid_fen(fen):
@@ -147,6 +191,7 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return self.respond(400, {"error": "invalid_depth"})
         depth = max(1, min(MAX_DEPTH, requested_depth))
+
         try:
             with ENGINE_LOCK:
                 result = get_engine().analyse(fen, depth)
@@ -157,8 +202,12 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         print("%s - request" % self.address_string())
 
+
 if __name__ == "__main__":
     if not API_KEY:
         raise SystemExit("Set API_KEY in Railway Variables before starting.")
-    print(f"Starting Stockfish API on {HOST}:{PORT}; engine={ENGINE_PATH}")
+    print(
+        f"Starting Stockfish API on {HOST}:{PORT}; engine={ENGINE_PATH}; "
+        f"depth<={MAX_DEPTH}; MultiPV={MULTIPV}; threads={THREADS}; hash={HASH_MB}MB"
+    )
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
