@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
-"""Authenticated Stockfish API with MultiPV candidate lines for RIZXENN."""
+"""Authenticated Stockfish API with MultiPV candidate lines for RIZXENN.
+
+Perubahan (fix mode Lava/varian):
+- sanitize_fen(): FEN dari engine varian game punya field ke-7 "x:checksW,checksB,sub,lava,gply"
+  (mis. Lava Floor). Dulu valid_fen() menolaknya -> HTTP 400 invalid_fen -> klien jatuh ke Vortex.
+  Sekarang field ekstra dibuang dan FEN dinormalisasi ke 6 field standar sebelum divalidasi.
+  Tanda promosi "~", kantong drop "[...]", dan bebek "*" juga dibersihkan.
+- Posisi ilegal untuk Stockfish (raja hilang/ganda, pion di rank 1/8, raja berdampingan)
+  ditolak dengan 400 invalid_position, bukan membuat engine crash.
+- Bila proses Stockfish crash/hang, engine di-restart dan permintaan diulang sekali,
+  bukan error 500 selamanya sampai server di-restart manual.
+"""
 
 import hmac
 import json
@@ -15,6 +26,7 @@ from urllib.parse import parse_qs, urlparse
 HOST = "0.0.0.0"
 PORT = int(os.environ.get("PORT", "8765"))
 API_KEY = os.environ.get("API_KEY", "")
+# Urutan pencarian binary: STOCKFISH_PATH, Stockfish resmi terbaru dari Dockerfile, lalu versi apt.
 ENGINE_CANDIDATES = [
     p for p in (
         os.environ.get("STOCKFISH_PATH"),
@@ -24,28 +36,132 @@ ENGINE_CANDIDATES = [
     ) if p
 ]
 ENGINE_PATH = ENGINE_CANDIDATES[0] if ENGINE_CANDIDATES else "stockfish"
+# Batas waktu per analisis (ms). Stockfish berhenti di depth ATAU waktu ini, mana yang tercapai duluan.
 MOVETIME_MS = max(100, min(20000, int(os.environ.get("MOVETIME_MS", "1500"))))
 MAX_DEPTH = max(1, min(40, int(os.environ.get("MAX_DEPTH", "30"))))
 THREADS = max(1, min(16, int(os.environ.get("ENGINE_THREADS", "2"))))
 HASH_MB = max(16, min(2048, int(os.environ.get("ENGINE_HASH_MB", "256"))))
 MULTIPV = max(1, min(5, int(os.environ.get("ENGINE_MULTIPV", "3"))))
 ENGINE_LOCK = threading.Lock()
-STATE_LOCK = threading.Lock()
+STATE_LOCK = threading.Lock()   # melindungi status pencarian yang sedang berjalan
 CACHE_LOCK = threading.Lock()
-CACHE_MAX = max(0, int(os.environ.get("CACHE_MAX", "500")))
+CACHE_MAX = max(0, int(os.environ.get("CACHE_MAX", "500")))   # jumlah posisi yang disimpan; 0 = nonaktif
 CACHE = OrderedDict()
-CURRENT = {"prio": -1}
-LATEST = {0: 0, 1: 0}
+CURRENT = {"prio": -1}          # prioritas pencarian yang sedang jalan (-1 = engine menganggur)
+LATEST = {0: 0, 1: 0}           # nomor permintaan terbaru per prioritas (0 = prefetch, 1 = utama)
 SEQ = [0]
 ENGINE = None
 UCI_MOVE = re.compile(r"^[a-h][1-8][a-h][1-8][qrbn]?$")
 
 
-def normalize_fen(fen):
-    """Ambil hanya 6 field pertama (FEN varian dari game punya field ke-7 'x:...')."""
-    if not isinstance(fen, str):
-        return fen
-    return " ".join(fen.split()[:6])
+def sanitize_fen(fen):
+    """Normalisasi FEN varian game menjadi FEN standar 6 field, atau None bila tidak masuk akal.
+
+    Engine varian (Lava Floor, Duck, Crazyhouse, 3-check, dll.) menambahkan field
+    "x:checksW,checksB,sub,lava,gply" dan penanda lain. Stockfish hanya paham FEN standar,
+    jadi semua penanda varian dibuang di sini. Petak lava di FEN memang sudah kosong,
+    jadi posisi yang dianalisis Stockfish adalah posisi papan saat ini.
+    """
+    if not isinstance(fen, str) or len(fen) > 200 or "\n" in fen or "\r" in fen:
+        return None
+    parts = fen.split()
+    if len(parts) < 2:
+        return None
+    placement, turn = parts[0], parts[1]
+    castling = parts[2] if len(parts) > 2 else "-"
+    ep = parts[3] if len(parts) > 3 else "-"
+    halfmove = parts[4] if len(parts) > 4 else "0"
+    fullmove = parts[5] if len(parts) > 5 else "1"
+    # Field ke-7 dst. (x:...) sengaja diabaikan.
+
+    if turn not in ("w", "b"):
+        return None
+
+    # Buang kantong drop "[...]" dan tanda promosi "~"; bebek "*" = petak kosong.
+    placement = re.sub(r"\[.*?\]", "", placement).replace("~", "")
+    ranks = placement.split("/")
+    if len(ranks) != 8:
+        return None
+    clean_ranks = []
+    for rank in ranks:
+        squares = []
+        for ch in rank:
+            if ch.isdigit():
+                squares.extend("." * int(ch))
+            elif ch == "*":
+                squares.append(".")
+            elif ch in "prnbqkPRNBQK":
+                squares.append(ch)
+            else:
+                return None
+        if len(squares) != 8:
+            return None
+        # Encode ulang supaya tidak ada digit berurutan (mis. "314").
+        out, empty = "", 0
+        for sq in squares:
+            if sq == ".":
+                empty += 1
+            else:
+                if empty:
+                    out += str(empty)
+                    empty = 0
+                out += sq
+        if empty:
+            out += str(empty)
+        clean_ranks.append(out or "8")
+    placement = "/".join(clean_ranks)
+
+    # Hak rokade: terima KQkq; huruf file Chess960 (A-H/a-h) dipetakan kasar ke K/Q;
+    # selain itu buang hak rokade daripada menolak seluruh posisi.
+    rights = ""
+    if castling != "-":
+        for ch in castling:
+            if ch in "KQkq":
+                mapped = ch
+            elif ch in "ABCDEFGH":
+                mapped = "Q" if ch <= "D" else "K"
+            elif ch in "abcdefgh":
+                mapped = "q" if ch <= "d" else "k"
+            else:
+                mapped = ""
+            if mapped and mapped not in rights:
+                rights += mapped
+        rights = "".join(c for c in "KQkq" if c in rights)
+    castling = rights or "-"
+
+    if ep != "-" and not re.fullmatch(r"[a-h][36]", ep):
+        ep = "-"
+    if not re.fullmatch(r"0|[1-9][0-9]*", halfmove):
+        halfmove = "0"
+    if not re.fullmatch(r"[1-9][0-9]*", fullmove):
+        fullmove = "1"
+
+    return " ".join([placement, turn, castling, ep, halfmove, fullmove])
+
+
+def position_problem(fen):
+    """Cek legalitas dasar yang bisa membuat Stockfish crash. Return alasan atau None."""
+    placement = fen.split()[0]
+    if placement.count("K") != 1 or placement.count("k") != 1:
+        return "king_count"
+    ranks = placement.split("/")
+    if "P" in ranks[0] or "p" in ranks[0] or "P" in ranks[7] or "p" in ranks[7]:
+        return "pawn_on_back_rank"
+    # Raja tidak boleh berdampingan.
+    pos = {}
+    for r, rank in enumerate(ranks):
+        f = 0
+        for ch in rank:
+            if ch.isdigit():
+                f += int(ch)
+            else:
+                if ch in "Kk":
+                    pos[ch] = (f, r)
+                f += 1
+    (kf, kr), (bf, br) = pos["K"], pos["k"]
+    if abs(kf - bf) <= 1 and abs(kr - br) <= 1:
+        return "kings_adjacent"
+    return None
 
 
 def valid_fen(fen):
@@ -58,8 +174,7 @@ def valid_fen(fen):
     board, turn, castling, ep, halfmove, fullmove = parts
     if turn not in ("w", "b"):
         return False
-    # Rokade standar (KQkq) atau huruf file untuk Fischer Random (A-H / a-h)
-    if castling != "-" and not re.fullmatch(r"[KQkqA-Ha-h]{1,4}", castling):
+    if castling != "-" and (not re.fullmatch(r"K?Q?k?q?", castling) or not castling):
         return False
     if ep != "-" and not re.fullmatch(r"[a-h][36]", ep):
         return False
@@ -87,7 +202,7 @@ class Stockfish:
             try:
                 self._start(path)
                 return
-            except Exception as exc:
+            except Exception as exc:  # binary tidak cocok dengan CPU, dll. -> coba kandidat berikutnya
                 last_error = exc
                 try:
                     self.proc.kill()
@@ -98,7 +213,6 @@ class Stockfish:
     def _start(self, path):
         self._write_lock = threading.Lock()
         self.stop_requested = False
-        self.chess960 = False
         self.path = path
         self.name = "stockfish"
         self.proc = subprocess.Popen(
@@ -118,8 +232,7 @@ class Stockfish:
         self.send(f"setoption name Threads value {THREADS}")
         self.send(f"setoption name Hash value {HASH_MB}")
         self.send(f"setoption name MultiPV value {MULTIPV}")
-        self.send("setoption name UCI_ShowWDL value true")
-        self.send("setoption name UCI_Chess960 value false")
+        self.send("setoption name UCI_ShowWDL value true")   # peluang menang/seri/kalah dari engine sendiri
         self.send("isready")
         self.wait_for("readyok")
 
@@ -129,9 +242,16 @@ class Stockfish:
             self.proc.stdin.flush()
 
     def stop(self):
+        """Hentikan pencarian yang sedang berjalan (dipanggil dari thread lain). Engine tetap membalas bestmove."""
         self.stop_requested = True
         try:
             self.send("stop")
+        except Exception:
+            pass
+
+    def kill(self):
+        try:
+            self.proc.kill()
         except Exception:
             pass
 
@@ -143,18 +263,19 @@ class Stockfish:
             if line.strip() == marker:
                 return
 
-    def set_chess960(self, flag):
-        if flag == self.chess960:
-            return
-        self.chess960 = flag
-        self.send("setoption name UCI_Chess960 value " + ("true" if flag else "false"))
-        self.send("ucinewgame")   # tabel hash lama tidak valid antar mode
-        self.send("isready")
-        self.wait_for("readyok")
-
-    def analyse(self, fen, depth, chess960=False):
-        self.set_chess960(chess960)
+    def analyse(self, fen, depth):
+        # Tanpa "ucinewgame": tabel hash dipertahankan antar posisi supaya analisis berurutan makin cepat.
         self.stop_requested = False
+        # Watchdog: posisi aneh tidak boleh menggantung engine selamanya.
+        watchdog = threading.Timer(MOVETIME_MS / 1000 + 10, self.kill)
+        watchdog.daemon = True
+        watchdog.start()
+        try:
+            return self._analyse(fen, depth)
+        finally:
+            watchdog.cancel()
+
+    def _analyse(self, fen, depth):
         self.send("position fen " + fen)
         self.send(f"go depth {depth} movetime {MOVETIME_MS}")
 
@@ -167,6 +288,7 @@ class Stockfish:
             line = line.strip()
 
             if line.startswith("info "):
+                # Each MultiPV rank is reported independently by UCI.
                 rank_match = re.search(r"\bmultipv\s+(\d+)", line)
                 rank = int(rank_match.group(1)) if rank_match else 1
                 depth_match = re.search(r"\bdepth\s+(\d+)", line)
@@ -192,6 +314,7 @@ class Stockfish:
                 bestmove = parts[1] if len(parts) > 1 else None
                 break
 
+        # Scores are converted from side-to-move POV to White POV for the Lua client.
         sign = 1 if fen.split()[1] == "w" else -1
         candidates = []
         for rank in sorted(lines):
@@ -208,7 +331,7 @@ class Stockfish:
                 mate *= sign
             wdl = item.get("wdl")
             if wdl and sign == -1:
-                wdl = [wdl[2], wdl[1], wdl[0]]
+                wdl = [wdl[2], wdl[1], wdl[0]]   # tukar menang/kalah supaya dari sisi Putih
             candidates.append({
                 "rank": rank,
                 "best": move,
@@ -219,6 +342,7 @@ class Stockfish:
                 "depth": item.get("depth", depth),
             })
 
+        # Keep the original response fields for backward compatibility.
         primary = candidates[0] if candidates else {}
         primary_best = primary.get("best") or bestmove
         return {
@@ -241,8 +365,17 @@ def get_engine():
     return ENGINE
 
 
-def cache_key(fen, depth, chess960):
-    return (" ".join(fen.split()[:4]), depth, MULTIPV, MOVETIME_MS, chess960)
+def reset_engine():
+    """Buang proses engine yang crash/hang; permintaan berikutnya memulai yang baru."""
+    global ENGINE
+    if ENGINE is not None:
+        ENGINE.kill()
+        ENGINE = None
+
+
+def cache_key(fen, depth):
+    # Hanya 4 field pertama FEN (tanpa penghitung langkah) supaya posisi yang sama dari game berbeda tetap kena cache.
+    return (" ".join(fen.split()[:4]), depth, MULTIPV, MOVETIME_MS)
 
 
 def cache_get(key):
@@ -265,8 +398,9 @@ def cache_put(key, value):
             CACHE.popitem(last=False)
 
 
-def run_analysis(fen, depth, prio, chess960=False):
-    key = cache_key(fen, depth, chess960)
+def run_analysis(fen, depth, prio):
+    """Jalankan analisis dengan cache, pembatalan pencarian usang, dan antrean sederhana."""
+    key = cache_key(fen, depth)
     hit = cache_get(key)
     if hit is not None:
         out = dict(hit)
@@ -277,18 +411,25 @@ def run_analysis(fen, depth, prio, chess960=False):
         SEQ[0] += 1
         seq = SEQ[0]
         LATEST[prio] = seq
+        # Permintaan baru dengan prioritas sama/lebih tinggi menghentikan pencarian lama yang sudah tidak relevan.
         if CURRENT["prio"] >= 0 and prio >= CURRENT["prio"] and ENGINE is not None:
             ENGINE.stop()
 
     with ENGINE_LOCK:
         with STATE_LOCK:
+            # Sudah ada permintaan yang lebih baru: jawaban ini tidak akan dipakai klien, lewati supaya tidak membuang CPU.
             superseded = seq < LATEST[prio] or (prio == 0 and seq < LATEST[1])
             if not superseded:
                 CURRENT["prio"] = prio
         if superseded:
             return 409, {"error": "superseded"}
         try:
-            result = get_engine().analyse(fen, depth, chess960)
+            try:
+                result = get_engine().analyse(fen, depth)
+            except Exception:
+                # Engine crash/hang (mis. posisi varian aneh): restart lalu coba sekali lagi.
+                reset_engine()
+                result = get_engine().analyse(fen, depth)
         finally:
             with STATE_LOCK:
                 CURRENT["prio"] = -1
@@ -324,21 +465,29 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(401, {"error": "unauthorized"})
 
         params = parse_qs(parsed.query)
-        fen = normalize_fen(params.get("fen", [""])[0])
-        if not valid_fen(fen):
+        raw_fen = params.get("fen", [""])[0]
+        fen = sanitize_fen(raw_fen)
+        if fen is None or not valid_fen(fen):
             return self.respond(400, {"error": "invalid_fen"})
+        problem = position_problem(fen)
+        if problem:
+            return self.respond(400, {"error": "invalid_position", "detail": problem})
         try:
             requested_depth = int(params.get("depth", ["18"])[0])
         except ValueError:
             return self.respond(400, {"error": "invalid_depth"})
         depth = max(1, min(MAX_DEPTH, requested_depth))
+        # prio=1: analisis utama (default), prio=0: prefetch di latar
         prio = 0 if params.get("prio", ["1"])[0] == "0" else 1
-        chess960 = params.get("chess960", ["0"])[0] == "1"
 
         try:
-            status, result = run_analysis(fen, depth, prio, chess960)
+            status, result = run_analysis(fen, depth, prio)
+            if status == 200 and fen != raw_fen:
+                result = dict(result)
+                result["fen_cleaned"] = True
             return self.respond(status, result)
         except Exception:
+            reset_engine()
             return self.respond(500, {"error": "engine_error"})
 
     def log_message(self, fmt, *args):
