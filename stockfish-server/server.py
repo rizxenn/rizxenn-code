@@ -15,7 +15,6 @@ from urllib.parse import parse_qs, urlparse
 HOST = "0.0.0.0"
 PORT = int(os.environ.get("PORT", "8765"))
 API_KEY = os.environ.get("API_KEY", "")
-# Urutan pencarian binary: STOCKFISH_PATH, Stockfish resmi terbaru dari Dockerfile, lalu versi apt.
 ENGINE_CANDIDATES = [
     p for p in (
         os.environ.get("STOCKFISH_PATH"),
@@ -25,22 +24,28 @@ ENGINE_CANDIDATES = [
     ) if p
 ]
 ENGINE_PATH = ENGINE_CANDIDATES[0] if ENGINE_CANDIDATES else "stockfish"
-# Batas waktu per analisis (ms). Stockfish berhenti di depth ATAU waktu ini, mana yang tercapai duluan.
 MOVETIME_MS = max(100, min(20000, int(os.environ.get("MOVETIME_MS", "1500"))))
 MAX_DEPTH = max(1, min(40, int(os.environ.get("MAX_DEPTH", "30"))))
 THREADS = max(1, min(16, int(os.environ.get("ENGINE_THREADS", "2"))))
 HASH_MB = max(16, min(2048, int(os.environ.get("ENGINE_HASH_MB", "256"))))
 MULTIPV = max(1, min(5, int(os.environ.get("ENGINE_MULTIPV", "3"))))
 ENGINE_LOCK = threading.Lock()
-STATE_LOCK = threading.Lock()   # melindungi status pencarian yang sedang berjalan
+STATE_LOCK = threading.Lock()
 CACHE_LOCK = threading.Lock()
-CACHE_MAX = max(0, int(os.environ.get("CACHE_MAX", "500")))   # jumlah posisi yang disimpan; 0 = nonaktif
+CACHE_MAX = max(0, int(os.environ.get("CACHE_MAX", "500")))
 CACHE = OrderedDict()
-CURRENT = {"prio": -1}          # prioritas pencarian yang sedang jalan (-1 = engine menganggur)
-LATEST = {0: 0, 1: 0}           # nomor permintaan terbaru per prioritas (0 = prefetch, 1 = utama)
+CURRENT = {"prio": -1}
+LATEST = {0: 0, 1: 0}
 SEQ = [0]
 ENGINE = None
 UCI_MOVE = re.compile(r"^[a-h][1-8][a-h][1-8][qrbn]?$")
+
+
+def normalize_fen(fen):
+    """Ambil hanya 6 field pertama (FEN varian dari game punya field ke-7 'x:...')."""
+    if not isinstance(fen, str):
+        return fen
+    return " ".join(fen.split()[:6])
 
 
 def valid_fen(fen):
@@ -53,7 +58,8 @@ def valid_fen(fen):
     board, turn, castling, ep, halfmove, fullmove = parts
     if turn not in ("w", "b"):
         return False
-    if castling != "-" and (not re.fullmatch(r"K?Q?k?q?", castling) or not castling):
+    # Rokade standar (KQkq) atau huruf file untuk Fischer Random (A-H / a-h)
+    if castling != "-" and not re.fullmatch(r"[KQkqA-Ha-h]{1,4}", castling):
         return False
     if ep != "-" and not re.fullmatch(r"[a-h][36]", ep):
         return False
@@ -81,7 +87,7 @@ class Stockfish:
             try:
                 self._start(path)
                 return
-            except Exception as exc:  # binary tidak cocok dengan CPU, dll. -> coba kandidat berikutnya
+            except Exception as exc:
                 last_error = exc
                 try:
                     self.proc.kill()
@@ -92,6 +98,7 @@ class Stockfish:
     def _start(self, path):
         self._write_lock = threading.Lock()
         self.stop_requested = False
+        self.chess960 = False
         self.path = path
         self.name = "stockfish"
         self.proc = subprocess.Popen(
@@ -111,7 +118,8 @@ class Stockfish:
         self.send(f"setoption name Threads value {THREADS}")
         self.send(f"setoption name Hash value {HASH_MB}")
         self.send(f"setoption name MultiPV value {MULTIPV}")
-        self.send("setoption name UCI_ShowWDL value true")   # peluang menang/seri/kalah dari engine sendiri
+        self.send("setoption name UCI_ShowWDL value true")
+        self.send("setoption name UCI_Chess960 value false")
         self.send("isready")
         self.wait_for("readyok")
 
@@ -121,7 +129,6 @@ class Stockfish:
             self.proc.stdin.flush()
 
     def stop(self):
-        """Hentikan pencarian yang sedang berjalan (dipanggil dari thread lain). Engine tetap membalas bestmove."""
         self.stop_requested = True
         try:
             self.send("stop")
@@ -136,8 +143,17 @@ class Stockfish:
             if line.strip() == marker:
                 return
 
-    def analyse(self, fen, depth):
-        # Tanpa "ucinewgame": tabel hash dipertahankan antar posisi supaya analisis berurutan makin cepat.
+    def set_chess960(self, flag):
+        if flag == self.chess960:
+            return
+        self.chess960 = flag
+        self.send("setoption name UCI_Chess960 value " + ("true" if flag else "false"))
+        self.send("ucinewgame")   # tabel hash lama tidak valid antar mode
+        self.send("isready")
+        self.wait_for("readyok")
+
+    def analyse(self, fen, depth, chess960=False):
+        self.set_chess960(chess960)
         self.stop_requested = False
         self.send("position fen " + fen)
         self.send(f"go depth {depth} movetime {MOVETIME_MS}")
@@ -151,7 +167,6 @@ class Stockfish:
             line = line.strip()
 
             if line.startswith("info "):
-                # Each MultiPV rank is reported independently by UCI.
                 rank_match = re.search(r"\bmultipv\s+(\d+)", line)
                 rank = int(rank_match.group(1)) if rank_match else 1
                 depth_match = re.search(r"\bdepth\s+(\d+)", line)
@@ -177,7 +192,6 @@ class Stockfish:
                 bestmove = parts[1] if len(parts) > 1 else None
                 break
 
-        # Scores are converted from side-to-move POV to White POV for the Lua client.
         sign = 1 if fen.split()[1] == "w" else -1
         candidates = []
         for rank in sorted(lines):
@@ -194,7 +208,7 @@ class Stockfish:
                 mate *= sign
             wdl = item.get("wdl")
             if wdl and sign == -1:
-                wdl = [wdl[2], wdl[1], wdl[0]]   # tukar menang/kalah supaya dari sisi Putih
+                wdl = [wdl[2], wdl[1], wdl[0]]
             candidates.append({
                 "rank": rank,
                 "best": move,
@@ -205,7 +219,6 @@ class Stockfish:
                 "depth": item.get("depth", depth),
             })
 
-        # Keep the original response fields for backward compatibility.
         primary = candidates[0] if candidates else {}
         primary_best = primary.get("best") or bestmove
         return {
@@ -228,9 +241,8 @@ def get_engine():
     return ENGINE
 
 
-def cache_key(fen, depth):
-    # Hanya 4 field pertama FEN (tanpa penghitung langkah) supaya posisi yang sama dari game berbeda tetap kena cache.
-    return (" ".join(fen.split()[:4]), depth, MULTIPV, MOVETIME_MS)
+def cache_key(fen, depth, chess960):
+    return (" ".join(fen.split()[:4]), depth, MULTIPV, MOVETIME_MS, chess960)
 
 
 def cache_get(key):
@@ -253,9 +265,8 @@ def cache_put(key, value):
             CACHE.popitem(last=False)
 
 
-def run_analysis(fen, depth, prio):
-    """Jalankan analisis dengan cache, pembatalan pencarian usang, dan antrean sederhana."""
-    key = cache_key(fen, depth)
+def run_analysis(fen, depth, prio, chess960=False):
+    key = cache_key(fen, depth, chess960)
     hit = cache_get(key)
     if hit is not None:
         out = dict(hit)
@@ -266,20 +277,18 @@ def run_analysis(fen, depth, prio):
         SEQ[0] += 1
         seq = SEQ[0]
         LATEST[prio] = seq
-        # Permintaan baru dengan prioritas sama/lebih tinggi menghentikan pencarian lama yang sudah tidak relevan.
         if CURRENT["prio"] >= 0 and prio >= CURRENT["prio"] and ENGINE is not None:
             ENGINE.stop()
 
     with ENGINE_LOCK:
         with STATE_LOCK:
-            # Sudah ada permintaan yang lebih baru: jawaban ini tidak akan dipakai klien, lewati supaya tidak membuang CPU.
             superseded = seq < LATEST[prio] or (prio == 0 and seq < LATEST[1])
             if not superseded:
                 CURRENT["prio"] = prio
         if superseded:
             return 409, {"error": "superseded"}
         try:
-            result = get_engine().analyse(fen, depth)
+            result = get_engine().analyse(fen, depth, chess960)
         finally:
             with STATE_LOCK:
                 CURRENT["prio"] = -1
@@ -315,7 +324,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(401, {"error": "unauthorized"})
 
         params = parse_qs(parsed.query)
-        fen = params.get("fen", [""])[0]
+        fen = normalize_fen(params.get("fen", [""])[0])
         if not valid_fen(fen):
             return self.respond(400, {"error": "invalid_fen"})
         try:
@@ -323,11 +332,11 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return self.respond(400, {"error": "invalid_depth"})
         depth = max(1, min(MAX_DEPTH, requested_depth))
-        # prio=1: analisis utama (default), prio=0: prefetch di latar
         prio = 0 if params.get("prio", ["1"])[0] == "0" else 1
+        chess960 = params.get("chess960", ["0"])[0] == "1"
 
         try:
-            status, result = run_analysis(fen, depth, prio)
+            status, result = run_analysis(fen, depth, prio, chess960)
             return self.respond(status, result)
         except Exception:
             return self.respond(500, {"error": "engine_error"})
