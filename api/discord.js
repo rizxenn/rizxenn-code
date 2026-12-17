@@ -238,7 +238,7 @@ async function selectedGameScript(i) {
     return msg("The script link for this game is invalid. Please contact staff.");
   }
 
-  return msg("✅ **" + String(game.name).slice(0, 100) + " script**\n```lua\nloadstring(game:HttpGet(" + JSON.stringify(url.href) + "))()\n```");
+  return msg("✅ **" + String(game.name).slice(0, 100) + " script**\n`loadstring(game:HttpGet(" + JSON.stringify(url.href) + "))()`");
 }
 
 async function gameStatus() {
