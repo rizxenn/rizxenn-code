@@ -90,7 +90,8 @@ function panel(i) {
           { type: 2, style: 1, label: "Redeem Key", custom_id: "redeem", emoji: { name: "🎟️" } },
           { type: 2, style: 1, label: "Get Script", custom_id: "script", emoji: { name: "📜" } },
           { type: 2, style: 2, label: "Get Role", custom_id: "role", emoji: { name: "🏷️" } },
-          { type: 2, style: 4, label: "Reset UID", custom_id: "reset", emoji: { name: "🔄" } }
+          { type: 2, style: 4, label: "Reset UID", custom_id: "reset", emoji: { name: "🔄" } },
+          { type: 2, style: 3, label: "Get Key", custom_id: "getkey", emoji: { name: "🔑" } }
         ] },
         { type: 1, components: [
           { type: 2, style: 2, label: "Get Stats", custom_id: "stats", emoji: { name: "📊" } },
@@ -302,6 +303,13 @@ async function route(i, req) {
 
   if (i.type === 3) {
     switch (i.data.custom_id) {
+      case "getkey": {
+        if (!did) return msg("Could not identify your Discord account.");
+        const token = crypto.randomBytes(16).toString("hex");
+        await redis("SET", "getkey:token:" + token, JSON.stringify({ discordId: did, createdAt: Date.now() }), "EX", 1800);
+        const base = String(process.env.PUBLIC_BASE_URL || "https://rizxenn-code-rizxenn.vercel.app").replace(/\\/$/, "");
+        return msg("Your personal Get Key link (valid for 30 minutes):\\n" + base + "/getkey?t=" + token + "\\n\\nComplete the Moonetix offer to receive your key.");
+      }
       case "redeem": return modal("m_redeem", "Redeem Key", [{ id: "key", label: "Your key", ph: "RIZ-XXXX-XXXX-XXXX-XXXX", max: 40 }]);
       case "script": return getScript();
       case "game_script_select": return selectedGameScript(i);
