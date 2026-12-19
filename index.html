@@ -3,215 +3,79 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#080914">
-<meta name="description" content="RIZXENN — independent developer yang membangun tools, script Lua, automasi Discord, dan proyek digital.">
+<meta name="theme-color" content="#f6f5ff">
+<meta name="description" content="RIZXENN, developer independen yang membangun tools web, script Lua, dan automasi komunitas.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="RIZXENN — Developer & Digital Projects">
-<meta property="og:description" content="Personal portfolio RIZXENN. Explore projects, skills, and ways to connect.">
-<meta property="og:image" content="https://cdn.phototourl.com/anon/2026-12-03-bf0bb1cd-83f4-46be-8303-0ac1e50f5916.png">
-<title>RIZXENN — Developer & Digital Projects</title>
+<meta property="og:title" content="RIZXENN | Developer &amp; Digital Projects">
+<meta property="og:description" content="Portofolio RIZXENN: project, keahlian, dan kontak.">
+<meta property="og:image" content="https://rizxenn-code-rizxenn.vercel.app/logo.png">
+<title>RIZXENN | Developer &amp; Digital Projects</title>
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#080914;--panel:#101222;--panel2:#14172b;--line:rgba(255,255,255,.1);--text:#f2f3ff;--muted:#a2a7c1;--purple:#9878ff;--cyan:#63e2e8;--pink:#ff78b7;--grad:linear-gradient(115deg,var(--purple),var(--cyan));--radius:22px}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:90px}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-a{color:inherit;text-decoration:none}
-button{font:inherit}
-.wrap{width:min(1100px,calc(100% - 40px));margin:auto}
-.bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(to bottom,#000,transparent 85%)}
-.glow{position:absolute;width:420px;height:420px;border-radius:50%;filter:blur(120px);opacity:.22}
-.glow.one{background:var(--purple);top:-220px;left:-120px}.glow.two{background:#168f9b;top:420px;right:-240px}
-header{position:sticky;top:0;z-index:20;background:rgba(8,9,20,.82);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
-.nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px}
-.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.13em;font-size:14px}
-.brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--grad);color:#080914;font-weight:800;letter-spacing:0}
-nav{display:flex;align-items:center;gap:6px}
-nav a{color:var(--muted);font-size:13px;font-weight:700;padding:9px 13px;border-radius:99px}
-nav a:hover{color:var(--text);background:rgba(255,255,255,.07)}
-.nav-cta{border:1px solid rgba(152,120,255,.45);color:var(--text);background:rgba(152,120,255,.12)}
-section{padding:88px 0}
-.hero{padding:82px 0 68px}
-.hero-grid{display:grid;grid-template-columns:1.25fr .75fr;align-items:center;gap:54px}
-.kicker,.eyebrow{font:500 11px/1.4 "DM Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
-.kicker{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);background:rgba(255,255,255,.035);padding:8px 12px;border-radius:99px}
-.kicker:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
-h1{font-size:clamp(42px,7vw,76px);line-height:1.04;letter-spacing:-.055em;margin:24px 0 20px;max-width:760px}
-.gradient{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero-copy{font-size:clamp(15px,2vw,18px);color:var(--muted);max-width:610px;margin:0 0 30px}
-.actions{display:flex;flex-wrap:wrap;gap:12px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 18px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.045);color:var(--text);font-size:13px;font-weight:800;transition:.2s}
-.btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.09)}
-.btn.primary{border:0;color:#080914;background:var(--grad);box-shadow:0 10px 30px rgba(112,113,255,.2)}
-.btn svg{width:16px;height:16px}
-.profile-card{position:relative;justify-self:end;width:min(100%,330px);padding:14px;border:1px solid var(--line);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025));box-shadow:0 30px 90px rgba(0,0,0,.3)}
-.profile-image{aspect-ratio:1/1;border-radius:20px;overflow:hidden;background:var(--panel2)}
-.profile-image{background:#05050b}.profile-image img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
-.profile-meta{display:flex;align-items:center;justify-content:space-between;padding:14px 4px 3px;gap:12px}
-.profile-meta strong{font-size:14px}.profile-meta span{font:11px "DM Mono",monospace;color:var(--cyan)}
-.hero-note{position:absolute;left:-35px;bottom:70px;padding:11px 14px;border:1px solid var(--line);border-radius:13px;background:#111427;color:var(--muted);font-size:11px;box-shadow:0 15px 35px rgba(0,0,0,.25)}
-.hero-note b{display:block;color:var(--text);font-size:13px}
-.section-head{max-width:650px;margin-bottom:34px}
-.eyebrow{display:block;margin-bottom:13px}
-h2{font-size:clamp(28px,4.5vw,43px);line-height:1.15;letter-spacing:-.04em;margin:0 0 13px}
-.section-head p,.muted{color:var(--muted)}
-.projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.project{padding:25px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.02));display:flex;flex-direction:column;min-height:245px;transition:.22s}
-.project:hover{transform:translateY(-4px);border-color:rgba(152,120,255,.5);background:var(--panel)}
-.project-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;gap:10px}
-.project-icon{width:43px;height:43px;border:1px solid var(--line);border-radius:13px;background:rgba(152,120,255,.12);display:grid;place-items:center;color:var(--cyan);font:18px "DM Mono",monospace}
-.status{font:10px "DM Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:6px 9px}
-.status.active{color:var(--cyan);border-color:rgba(99,226,232,.25)}
-.project h3{font-size:20px;letter-spacing:-.03em;margin:0 0 9px}
-.project p{font-size:13px;color:var(--muted);margin:0 0 20px;flex:1}
-.tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
-.tags span{font:10px "DM Mono",monospace;color:#c9cce0;background:rgba(255,255,255,.055);padding:6px 8px;border-radius:7px}
-.project-link{font-size:12px;font-weight:800;color:var(--cyan);width:fit-content}
-.about-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
-.panel{border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.035);padding:27px}
-.panel p{margin:0;color:var(--muted);font-size:14px}
-.quote{display:flex;flex-direction:column;justify-content:center;background:radial-gradient(circle at 10% 10%,rgba(152,120,255,.2),transparent 60%),var(--panel)}
-.quote strong{font-size:clamp(23px,3vw,32px);line-height:1.2;letter-spacing:-.04em}
-.quote span{font:11px "DM Mono",monospace;color:var(--cyan);margin-top:16px;letter-spacing:.12em}
-.skills{display:flex;flex-wrap:wrap;gap:10px}
-.skill{border:1px solid var(--line);background:rgba(255,255,255,.04);padding:11px 14px;border-radius:12px;font-size:13px;font-weight:700}
-.skill small{display:block;font:10px "DM Mono",monospace;color:var(--muted);margin-top:3px}
-.contact{border:1px solid rgba(152,120,255,.25);border-radius:28px;padding:clamp(28px,6vw,58px);text-align:center;background:radial-gradient(ellipse at 50% 0%,rgba(152,120,255,.2),transparent 65%),var(--panel)}
-.contact .section-head{margin:0 auto 25px}
-.contact .actions{justify-content:center}
-footer{padding:27px 0 42px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
-.footer-row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.reveal{opacity:0;transform:translateY(16px);transition:opacity .65s ease,transform .65s ease}
-.reveal.in{opacity:1;transform:none}
-:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
-@media(max-width:760px){.wrap{width:min(100% - 32px,600px)}.nav{height:auto;min-height:66px;flex-wrap:wrap;padding:12px 0}nav{width:100%;overflow:auto;padding-bottom:3px}nav a{white-space:nowrap;padding:8px 11px}.hero{padding:55px 0 42px}.hero-grid{grid-template-columns:1fr;gap:34px}.profile-card{justify-self:start;width:min(72%,300px);margin-left:24px}.hero-note{left:auto;right:-45px;bottom:50px}section{padding:66px 0}.about-grid{grid-template-columns:1fr}}
-@media(max-width:520px){.projects{grid-template-columns:1fr}.project{min-height:0;padding:22px}.profile-card{width:75%}h1{font-size:clamp(42px,12vw,60px)}.footer-row{flex-direction:column}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}*{transition:none!important}}
+:root{color-scheme:light;--bg:#f6f5ff;--card:#fff;--line:rgba(40,36,110,.12);--text:#17172e;--muted:#5b5e7d;--purple:#7a5af8;--indigo:#6a4cf5;--cyan:#18b4d4;--pink:#ff6fae;--accent:#0b7f95;--grad:linear-gradient(115deg,#7a5af8,#18b4d4);--grad-text:linear-gradient(115deg,#6a4cf5,#0ea5c6);--grad-btn:linear-gradient(115deg,#6a4cf5,#2563eb);--radius:22px;--shadow:0 12px 36px rgba(60,48,150,.09)}
+*{box-sizing:border-box}html{scroll-padding-top:90px}body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}a{color:inherit;text-decoration:none}button{font:inherit}.wrap{width:min(1100px,calc(100% - 40px));margin:auto}
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background-image:linear-gradient(rgba(40,36,110,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(40,36,110,.045) 1px,transparent 1px);background-size:54px 54px;-webkit-mask-image:linear-gradient(to bottom,#000,transparent 85%);mask-image:linear-gradient(to bottom,#000,transparent 85%)}.glow{position:absolute;width:460px;height:460px;border-radius:50%;filter:blur(110px);opacity:.4}.glow.one{background:#b9a6ff;top:-220px;left:-140px}.glow.two{background:#8fe3f3;top:380px;right:-240px}
+header{position:sticky;top:0;z-index:20;background:rgba(246,245,255,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}.nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.13em;font-size:14px}.brand-mark{width:38px;height:38px;display:block;flex:none;border-radius:50%;object-fit:cover;background:#05050b;box-shadow:0 0 0 2px #fff,0 6px 18px rgba(106,76,245,.35)}nav{display:flex;align-items:center;gap:6px}nav a{color:var(--muted);font-size:13px;font-weight:700;padding:9px 13px;border-radius:99px;transition:color .2s,background .2s}nav a:hover{color:var(--text);background:rgba(106,76,245,.08)}nav a.active{color:var(--indigo);background:rgba(106,76,245,.12)}nav a.nav-cta{border:1px solid rgba(106,76,245,.35);color:var(--indigo);background:#fff}nav a.nav-cta.active{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+.pages{position:relative;overflow:hidden;transition:height .55s cubic-bezier(.22,1,.36,1)}.track{display:flex;align-items:flex-start;transition:transform .65s cubic-bezier(.22,1,.36,1);will-change:transform}.page{flex:0 0 100%;min-width:0;visibility:hidden;padding:76px 0}.page.active,.track.moving .page{visibility:visible}.page.hero{padding:64px 0 56px}
+.eyebrow{display:block;margin-bottom:13px;font:500 11px/1.4 "DM Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}h1{font-size:clamp(40px,7vw,72px);line-height:1.05;letter-spacing:-.05em;margin:22px 0 18px;max-width:760px}h2{font-size:clamp(28px,4.5vw,42px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px}.gradient{background:var(--grad-text);-webkit-background-clip:text;background-clip:text;color:transparent}.section-head{max-width:640px;margin-bottom:32px}.section-head p,.muted{color:var(--muted);margin:0}.sub{font-size:clamp(22px,3vw,28px);letter-spacing:-.03em;margin:56px 0 18px}
+.actions{display:flex;flex-wrap:wrap;gap:12px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 20px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--text);font-size:13px;font-weight:800;box-shadow:0 2px 8px rgba(60,48,150,.06);transition:transform .2s,box-shadow .2s}.btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(60,48,150,.12)}.btn.primary{border:0;color:#fff;background:var(--grad-btn);box-shadow:0 10px 26px rgba(76,70,240,.3)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}.lift{transition:transform .22s,border-color .22s,opacity .65s ease}.lift:hover{transform:translateY(-4px);border-color:rgba(106,76,245,.45)}.tags{display:flex;flex-wrap:wrap;gap:7px}.tags span{font:10px "DM Mono",monospace;color:#3b3d63;background:rgba(40,36,110,.06);padding:6px 8px;border-radius:7px}
+.hero-grid{display:grid;grid-template-columns:1.25fr .75fr;align-items:center;gap:54px}.kicker{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fff;padding:8px 13px;border-radius:99px;font:500 11px/1.4 "DM Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}.kicker:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}.hero-copy{font-size:clamp(15px,2vw,18px);color:var(--muted);max-width:520px;margin:0 0 28px}.profile-card{justify-self:center;width:min(100%,300px);aspect-ratio:1/1;padding:5px;border-radius:50%;background:var(--grad);box-shadow:0 20px 60px rgba(106,76,245,.3)}.profile-card img{width:100%;height:100%;border-radius:50%;object-fit:contain;display:block;background:#05050b}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:52px}.stat{padding:20px 22px}.stat b{display:block;font-size:clamp(26px,4vw,38px);line-height:1.1;letter-spacing:-.04em;color:var(--indigo)}.stat span{font-size:12px;font-weight:700;color:var(--muted)}.do-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.do{padding:24px}.ico{width:46px;height:46px;border-radius:14px;background:rgba(106,76,245,.1);color:var(--indigo);display:grid;place-items:center;margin-bottom:16px}.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.do h3{margin:0 0 6px;font-size:18px;letter-spacing:-.02em}.do p{margin:0 0 14px;font-size:14px;color:var(--muted)}.cta{margin-top:40px;padding:28px 30px;border-radius:26px;background:var(--grad-btn);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;box-shadow:0 18px 44px rgba(76,70,240,.3)}.cta b{display:block;font-size:21px;letter-spacing:-.03em}.cta span{font-size:14px;opacity:.9}.cta .btn{background:#fff;color:var(--indigo);border:0}
+.projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.project{padding:25px;display:flex;flex-direction:column;min-height:245px}.project-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:10px}.project-icon{width:43px;height:43px;border-radius:13px;background:rgba(106,76,245,.1);color:var(--indigo);display:grid;place-items:center;font:600 15px "DM Mono",monospace}.status{font:10px "DM Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:6px 10px}.status.active{color:var(--accent);border-color:rgba(11,127,149,.35);background:rgba(24,180,212,.1)}.project h3{font-size:20px;letter-spacing:-.03em;margin:0 0 8px}.project p{font-size:14px;color:var(--muted);margin:0 0 18px;flex:1}.project .tags{margin-bottom:16px}.project-link{font-size:12px;font-weight:800;color:var(--accent)}
+.about-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}.panel{padding:28px}.panel p{margin:0;color:var(--muted);font-size:15px}.quote{display:flex;flex-direction:column;justify-content:center;border:0;color:#fff;background:var(--grad-btn)}.quote strong{font-size:clamp(22px,3vw,30px);line-height:1.25;letter-spacing:-.03em}.quote span{font:11px "DM Mono",monospace;margin-top:16px;letter-spacing:.12em;opacity:.85}.values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.value{padding:20px}.value i{font:600 12px "DM Mono",monospace;font-style:normal;color:var(--accent);letter-spacing:.1em}.value h3{margin:10px 0 6px;font-size:16px;letter-spacing:-.02em}.value p{margin:0;font-size:13px;color:var(--muted)}.timeline{position:relative;margin:0;padding:0 0 0 26px;list-style:none;border-left:2px solid rgba(106,76,245,.25)}.timeline li{position:relative;padding:16px 20px;margin-bottom:12px}.timeline li:before{content:"";position:absolute;left:-34px;top:22px;width:14px;height:14px;border-radius:50%;background:var(--grad);border:3px solid var(--bg)}.timeline b{display:block;font-size:15px;letter-spacing:-.01em}.timeline span{font-size:13px;color:var(--muted)}
+.skills-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.skill-card{padding:21px 23px}.skill-card:last-child:nth-child(odd){grid-column:1/-1}.skill-head{display:flex;align-items:center;gap:14px;margin-bottom:17px}.skill-ico{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;background:rgba(106,76,245,.1);color:var(--indigo);font:500 13px "DM Mono",monospace}.skill-name{flex:1;min-width:0}.skill-name b{display:block;font-size:16px;line-height:1.2;letter-spacing:-.02em}.skill-name small{display:block;margin-top:4px;font:10px "DM Mono",monospace;letter-spacing:.07em;color:var(--muted)}.skill-pct{font:500 24px "DM Mono",monospace;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}.skill-pct i{font-style:normal}.skill-pct em{font-style:normal;font-size:13px;margin-left:2px;color:var(--accent)}.meter{position:relative;height:10px;border-radius:99px;background:rgba(40,36,110,.09);overflow:hidden}.meter-fill{position:absolute;top:0;bottom:0;left:0;width:0;border-radius:inherit;overflow:hidden;background:linear-gradient(90deg,var(--c1,var(--purple)),var(--c2,var(--cyan)));transition:width 1.5s cubic-bezier(.22,1,.36,1)}.meter-fill:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.6) 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.8s ease-in-out 1.8s infinite}@keyframes shine{to{transform:translateX(100%)}}
+.contact{position:relative;overflow:hidden;isolation:isolate;text-align:center;padding:clamp(28px,6vw,58px);border-radius:28px;border:1px solid var(--line);background:linear-gradient(135deg,#efeaff,#e3f5fb);box-shadow:var(--shadow)}.contact:before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(rgba(40,36,110,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(40,36,110,.05) 1px,transparent 1px);background-size:40px 40px;-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000,transparent 72%);mask-image:radial-gradient(ellipse at 50% 0%,#000,transparent 72%)}.contact .section-head{margin:0 auto 26px;max-width:560px}.contact .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:600px;margin:0 auto}.contact-card{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:#fff;color:var(--text);text-align:left;cursor:pointer;box-shadow:0 4px 14px rgba(60,48,150,.07);transition:transform .2s,border-color .2s,box-shadow .2s,background .2s}.contact-card:hover{transform:translateY(-3px);border-color:rgba(106,76,245,.5);box-shadow:0 12px 28px rgba(60,48,150,.14)}.contact-card.primary{border:0;background:var(--grad-btn);color:#fff;box-shadow:0 14px 36px rgba(76,70,240,.32)}.contact-card.copied{border-color:rgba(11,127,149,.6);background:#e8f8fb}.cc-ico{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:13px;background:rgba(106,76,245,.1);color:var(--indigo)}.contact-card.primary .cc-ico{background:rgba(255,255,255,.2);color:#fff}.cc-ico svg{width:21px;height:21px}.cc-ico svg,.cc-arrow svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}.cc-text{flex:1;min-width:0;display:block}.cc-text b{display:block;font-size:15px;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}.cc-text small{display:block;margin-top:3px;font:11px "DM Mono",monospace;letter-spacing:.02em;opacity:.85}.cc-arrow{flex:none;font-size:18px;line-height:1;opacity:.85;transition:transform .2s}.cc-arrow svg{width:18px;height:18px}.contact-card:hover .cc-arrow{transform:translate(2px,-2px)}
+footer{padding:27px 0 42px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}.footer-row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.reveal{opacity:0;transform:translateY(16px);transition:opacity .65s ease,transform .65s ease}.reveal.in{opacity:1;transform:none}.reveal.in.lift{transition:opacity .65s ease,transform .22s,border-color .22s}:focus-visible{outline:2px solid var(--indigo);outline-offset:4px}
+@media(max-width:900px){.values{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.wrap{width:min(100% - 32px,600px)}.nav{height:auto;min-height:66px;flex-wrap:wrap;padding:12px 0}nav{width:100%;overflow:auto;padding-bottom:3px}nav a{white-space:nowrap;padding:8px 11px}.page{padding:52px 0}.page.hero{padding:40px 0 40px}.hero-grid{grid-template-columns:1fr;gap:28px}.profile-card{order:-1;justify-self:start;width:168px}.about-grid,.do-grid,.skills-grid{grid-template-columns:1fr}.skill-card{padding:18px}.contact .actions{grid-template-columns:1fr}.cta{padding:22px}}@media(max-width:520px){.projects,.values{grid-template-columns:1fr}.project{min-height:0;padding:22px}.profile-card{width:150px}.stats{gap:10px}.stat{padding:16px 14px}.footer-row{flex-direction:column;align-items:center;text-align:center;gap:6px}}@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}*{transition:none!important}.meter-fill:after{animation:none}}
 </style>
 </head>
 <body>
 <div class="bg" aria-hidden="true"><div class="glow one"></div><div class="glow two"></div></div>
-<header>
-  <div class="wrap nav">
-    <a class="brand" href="#top" aria-label="RIZXENN home"><span class="brand-mark">R</span><span>RIZXENN</span></a>
-    <nav aria-label="Navigasi utama">
-      <a href="#projects">Projects</a><a href="#about">About</a><a href="#skills">Skills</a><a href="#contact" class="nav-cta">Contact ↗</a>
-    </nav>
-  </div>
-</header>
-<main id="top">
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="reveal">
-        <span class="kicker">Independent Developer · Indonesia</span>
-        <h1>Building useful things, <span class="gradient">one idea at a time.</span></h1>
-        <p class="hero-copy">Saya RIZXENN. Saya mengeksplorasi dunia pengembangan digital melalui web, Lua scripting, dan automasi komunitas. Dari ide sederhana menjadi tools yang bisa digunakan.</p>
-        <div class="actions">
-          <a class="btn primary" href="#projects">Explore projects <span aria-hidden="true">↘</span></a>
-          <a class="btn" href="https://discord.com/invite/phfAtYMcj" target="_blank" rel="noopener noreferrer">Connect on Discord ↗</a>
-        </div>
-      </div>
-      <div class="profile-card reveal">
-        <div class="profile-image"><img src="https://cdn.phototourl.com/anon/2026-12-03-bf0bb1cd-83f4-46be-8303-0ac1e50f5916.png" alt="Foto profil RIZXENN" width="600" height="600" onerror="this.style.display='none'"></div>
-        <div class="profile-meta"><strong>RIZXENN</strong><span>CREATIVE / DEVELOPER</span></div>
-        <div class="hero-note"><b>Keep building.</b>Keep improving.</div>
-      </div>
-    </div>
-  </section>
-
-  <section id="projects">
-    <div class="wrap">
-      <div class="section-head reveal"><span class="eyebrow">01 / Selected work</span><h2>Projects & <span class="gradient">experiments.</span></h2><p>Beberapa proyek dan eksperimen digital yang pernah saya kerjakan. Status ditampilkan apa adanya.</p></div>
-      <div class="projects">
-        <article class="project reveal">
-          <div class="project-top"><div class="project-icon">01</div><span class="status active">In development</span></div>
-          <h3>RIZXENN Panel</h3>
-          <p>Ekosistem Discord bot dan backend untuk mengelola akses member, redeem key, pengiriman script, statistik, serta tools komunitas.</p>
-          <div class="tags"><span>JavaScript</span><span>Discord API</span><span>Vercel</span><span>Redis</span></div>
-          <span class="project-link">Discord community project</span>
-        </article>
-        <article class="project reveal">
-          <div class="project-top"><div class="project-icon">02</div><span class="status">Experiment</span></div>
-          <h3>Chess Training Studio</h3>
-          <p>Eksperimen antarmuka latihan catur berbasis Lua dengan beberapa mode engine dan fitur analisis posisi.</p>
-          <div class="tags"><span>Lua</span><span>Stockfish</span><span>UI</span><span>API</span></div>
-          <span class="project-link">Personal experiment</span>
-        </article>
-        <article class="project reveal">
-          <div class="project-top"><div class="project-icon">03</div><span class="status">Selected work</span></div>
-          <h3>Roblox Lua Scripts</h3>
-          <p>Eksplorasi pembuatan script dan antarmuka GUI untuk pengalaman bermain serta eksperimen mekanik di Roblox.</p>
-          <div class="tags"><span>Lua</span><span>Roblox</span><span>GUI</span></div>
-          <span class="project-link">Script development</span>
-        </article>
-        <article class="project reveal">
-          <div class="project-top"><div class="project-icon">04</div><span class="status">Archived</span></div>
-          <h3>Loadstring Generator</h3>
-          <p>Tools untuk mengubah script Lua menjadi raw link dan format loadstring. Proyek ini sudah diarsipkan dan tidak lagi menjadi layanan utama.</p>
-          <div class="tags"><span>HTML</span><span>JavaScript</span><span>GitHub Gist</span></div>
-          <span class="project-link">Archived project</span>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section id="about">
-    <div class="wrap">
-      <div class="section-head reveal"><span class="eyebrow">02 / About</span><h2>Curious by nature.<br><span class="gradient">Built through practice.</span></h2></div>
-      <div class="about-grid">
-        <div class="panel reveal"><p>Saya adalah developer independen yang senang mempelajari teknologi dan membangun proyek digital. Saya banyak bereksperimen dengan web development, Lua scripting, dan integrasi Discord. Setiap proyek menjadi kesempatan untuk memahami masalah, mencoba pendekatan baru, dan meningkatkan kualitas hasil.</p></div>
-        <div class="panel quote reveal"><strong>“Good ideas become useful when you keep working on them.”</strong><span>MY BUILDING PRINCIPLE</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="skills">
-    <div class="wrap">
-      <div class="section-head reveal"><span class="eyebrow">03 / Toolkit</span><h2>Tools I work <span class="gradient">with.</span></h2><p>Bidang dan teknologi yang saya gunakan dalam proses belajar maupun pengembangan proyek.</p></div>
-      <div class="skills reveal">
-        <div class="skill">HTML<small>WEB STRUCTURE</small></div><div class="skill">CSS<small>INTERFACE DESIGN</small></div><div class="skill">JavaScript<small>WEB DEVELOPMENT</small></div><div class="skill">Lua<small>SCRIPT DEVELOPMENT</small></div><div class="skill">Discord API<small>BOT INTEGRATION</small></div><div class="skill">Vercel<small>DEPLOYMENT</small></div><div class="skill">Redis<small>DATA / CACHE</small></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="contact">
-    <div class="wrap">
-      <div class="contact reveal">
-        <div class="section-head"><span class="eyebrow">04 / Get in touch</span><h2>Have an idea?<br><span class="gradient">Let's connect.</span></h2><p>Untuk diskusi, kolaborasi, atau melihat perkembangan proyek, kamu bisa menghubungi saya melalui kanal berikut.</p></div>
-        <div class="actions">
-          <a class="btn primary" href="https://discord.com/invite/phfAtYMcj" target="_blank" rel="noopener noreferrer">Join Discord ↗</a>
-          <button class="btn" id="copy-discord" type="button">Copy Discord username</button>
-        </div>
-      </div>
-    </div>
-  </section>
-</main>
-<footer><div class="wrap footer-row"><span>© <span id="year"></span> RIZXENN. All rights reserved.</span><span>Designed & built with curiosity.</span></div></footer>
+<header><div class="wrap nav"><a class="brand" href="#top" aria-label="RIZXENN home"><img class="brand-mark" src="logo.png" alt="" width="38" height="38"><span>RIZXENN</span></a><nav aria-label="Navigasi utama"><a href="#projects">Projects</a><a href="#about">About</a><a href="#skills">Skills</a><a href="#contact" class="nav-cta">Contact ↗</a></nav></div></header>
+<main id="top"><div class="pages" id="pages"><div class="track" id="track">
+<section class="hero page" data-page="home"><div class="wrap"><div class="hero-grid"><div class="reveal"><span class="kicker">Independent Developer · Indonesia</span><h1>Building useful things, <span class="gradient">one idea at a time.</span></h1><p class="hero-copy">Saya RIZXENN. Saya membuat tools web, script Lua, dan automasi komunitas.</p><div class="actions"><a class="btn primary" href="#projects">Explore projects <span aria-hidden="true">→</span></a><a class="btn" href="https://discord.com/invite/phfAtYMcj" target="_blank" rel="noopener noreferrer">Connect on Discord ↗</a></div></div><div class="profile-card reveal"><img src="logo.png" alt="Logo RIZXENN" width="600" height="600"></div></div>
+<div class="stats"><div class="card stat reveal"><b data-count="4">0</b><span>Project</span></div><div class="card stat reveal"><b data-count="7">0</b><span>Teknologi</span></div><div class="card stat reveal"><b data-count="1">0</b><span>Komunitas Discord</span></div></div>
+<h2 class="sub reveal">Yang saya kerjakan</h2><div class="do-grid">
+<article class="card do lift reveal"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></div><h3>Web</h3><p>Tampilan web yang rapi dan responsif.</p><div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span></div></article>
+<article class="card do lift reveal"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10l3 2-3 2M13 14h4"/></svg></div><h3>Lua scripting</h3><p>Script dan antarmuka GUI untuk Roblox.</p><div class="tags"><span>Lua</span><span>Roblox</span><span>GUI</span></div></article>
+<article class="card do lift reveal"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div><h3>Discord &amp; backend</h3><p>Bot dan backend untuk komunitas.</p><div class="tags"><span>Discord API</span><span>Vercel</span><span>Redis</span></div></article></div>
+<div class="cta reveal"><div><b>Punya ide?</b><span>Ayo ngobrol dan wujudkan bersama.</span></div><a class="btn" href="#contact">Hubungi saya →</a></div></div></section>
+<section id="projects" class="page" data-page="projects"><div class="wrap"><div class="section-head reveal"><span class="eyebrow">01 / Selected work</span><h2>Projects &amp; <span class="gradient">experiments.</span></h2><p>Beberapa proyek yang pernah saya kerjakan.</p></div><div class="projects">
+<article class="card project lift reveal"><div class="project-top"><div class="project-icon">01</div><span class="status active">In development</span></div><h3>RIZXENN Panel</h3><p>Discord bot dan backend untuk akses member, redeem key, dan statistik komunitas.</p><div class="tags"><span>JavaScript</span><span>Discord API</span><span>Vercel</span><span>Redis</span></div><span class="project-link">Discord community project</span></article>
+<article class="card project lift reveal"><div class="project-top"><div class="project-icon">02</div><span class="status">Experiment</span></div><h3>Chess Training Studio</h3><p>Eksperimen antarmuka latihan catur berbasis Lua dengan analisis posisi.</p><div class="tags"><span>Lua</span><span>Stockfish</span><span>UI</span><span>API</span></div><span class="project-link">Personal experiment</span></article>
+<article class="card project lift reveal"><div class="project-top"><div class="project-icon">03</div><span class="status">Selected work</span></div><h3>Roblox Lua Scripts</h3><p>Script dan antarmuka GUI untuk eksperimen mekanik di Roblox.</p><div class="tags"><span>Lua</span><span>Roblox</span><span>GUI</span></div><span class="project-link">Script development</span></article>
+<article class="card project lift reveal"><div class="project-top"><div class="project-icon">04</div><span class="status">Archived</span></div><h3>Loadstring Generator</h3><p>Tools pengubah script Lua menjadi raw link dan loadstring. Sudah diarsipkan.</p><div class="tags"><span>HTML</span><span>JavaScript</span><span>GitHub Gist</span></div><span class="project-link">Archived project</span></article></div></div></section>
+<section id="about" class="page" data-page="about"><div class="wrap"><div class="section-head reveal"><span class="eyebrow">02 / About</span><h2>Curious by nature.<br><span class="gradient">Built through practice.</span></h2></div><div class="about-grid"><div class="card panel reveal"><p>Saya developer independen yang senang belajar teknologi dan membangun proyek digital, mulai dari web dan Lua sampai integrasi Discord.</p></div><div class="card panel quote reveal"><strong>“Good ideas become useful when you keep working on them.”</strong><span>MY BUILDING PRINCIPLE</span></div></div>
+<h2 class="sub reveal">Prinsip saya</h2><div class="values"><div class="card value lift reveal"><i>01</i><h3>Terus belajar</h3><p>Setiap proyek jadi bahan belajar.</p></div><div class="card value lift reveal"><i>02</i><h3>Berani bereksperimen</h3><p>Mencoba pendekatan baru tanpa takut gagal.</p></div><div class="card value lift reveal"><i>03</i><h3>Bangun yang berguna</h3><p>Ide kecil jadi tools yang dipakai.</p></div><div class="card value lift reveal"><i>04</i><h3>Perbaiki terus</h3><p>Hasil makin baik di tiap versi.</p></div></div>
+<h2 class="sub reveal">Perjalanan</h2><ol class="timeline"><li class="card reveal"><b>Mulai belajar web</b><span>HTML, CSS, dan JavaScript lewat proyek kecil.</span></li><li class="card reveal"><b>Membuat tools sendiri</b><span>Utilitas digital untuk dipakai sehari-hari.</span></li><li class="card reveal"><b>Eksplorasi Lua &amp; Roblox</b><span>Script, antarmuka GUI, dan eksperimen catur.</span></li><li class="card reveal"><b>Discord &amp; backend</b><span>RIZXENN Panel untuk mengelola komunitas.</span></li></ol></div></section>
+<section id="skills" class="page" data-page="skills"><div class="wrap"><div class="section-head reveal"><span class="eyebrow">03 / Toolkit</span><h2>Tools I work <span class="gradient">with.</span></h2><p>Teknologi yang saya pakai saat belajar dan membangun proyek.</p></div><div class="skills-grid">
+<div class="card skill-card lift reveal" data-level="90" style="--d:0s;--c1:var(--pink);--c2:var(--purple)"><div class="skill-head"><span class="skill-ico">&lt;/&gt;</span><div class="skill-name"><b>HTML</b><small>WEB STRUCTURE</small></div><span class="skill-pct"><i>0</i><em>%</em></span></div><div class="meter" role="img" aria-label="HTML 90 persen"><span class="meter-fill"></span></div></div>
+<div class="card skill-card lift reveal" data-level="75" style="--d:.1s;--c1:var(--purple);--c2:var(--cyan)"><div class="skill-head"><span class="skill-ico">{ }</span><div class="skill-name"><b>CSS</b><small>INTERFACE DESIGN</small></div><span class="skill-pct"><i>0</i><em>%</em></span></div><div class="meter" role="img" aria-label="CSS 75 persen"><span class="meter-fill"></span></div></div>
+<div class="card skill-card lift reveal" data-level="85" style="--d:.2s;--c1:var(--cyan);--c2:var(--purple)"><div class="skill-head"><span class="skill-ico">JS</span><div class="skill-name"><b>JavaScript</b><small>WEB DEVELOPMENT</small></div><span class="skill-pct"><i>0</i><em>%</em></span></div><div class="meter" role="img" aria-label="JavaScript 85 persen"><span class="meter-fill"></span></div></div>
+<div class="card skill-card lift reveal" data-level="80" style="--d:.3s;--c1:var(--purple);--c2:var(--pink)"><div class="skill-head"><span class="skill-ico">Lu</span><div class="skill-name"><b>Lua</b><small>SCRIPT DEVELOPMENT</small></div><span class="skill-pct"><i>0</i><em>%</em></span></div><div class="meter" role="img" aria-label="Lua 80 persen"><span class="meter-fill"></span></div></div>
+<div class="card skill-card lift reveal" data-level="70" style="--d:.4s;--c1:var(--cyan);--c2:var(--pink)"><div class="skill-head"><span class="skill-ico">API</span><div class="skill-name"><b>Discord API</b><small>BOT INTEGRATION</small></div><span class="skill-pct"><i>0</i><em>%</em></span></div><div class="meter" role="img" aria-label="Discord API 70 persen"><span class="meter-fill"></span></div></div>
+<div class="card skill-card lift reveal" data-level="70" style="--d:.5s;--c1:var(--pink);--c2:var(--cyan)"><div class="skill-head"><span class="skill-ico">▲</span><div class="skill-name"><b>Vercel</b><small>DEPLOYMENT</small></div><span class="skill-pct"><i>0</i><em>%</em></span></div><div class="meter" role="img" aria-label="Vercel 70 persen"><span class="meter-fill"></span></div></div>
+<div class="card skill-card lift reveal" data-level="60" style="--d:.6s;--c1:var(--purple);--c2:var(--cyan)"><div class="skill-head"><span class="skill-ico">Rd</span><div class="skill-name"><b>Redis</b><small>DATA / CACHE</small></div><span class="skill-pct"><i>0</i><em>%</em></span></div><div class="meter" role="img" aria-label="Redis 60 persen"><span class="meter-fill"></span></div></div></div></div></section>
+<section id="contact" class="page" data-page="contact"><div class="wrap"><div class="contact reveal"><div class="section-head"><span class="eyebrow">04 / Get in touch</span><h2>Have an idea?<br><span class="gradient">Let's connect.</span></h2><p>Untuk diskusi atau kolaborasi, hubungi saya lewat Discord.</p></div><div class="actions"><a class="contact-card primary" href="https://discord.com/invite/phfAtYMcj" target="_blank" rel="noopener noreferrer"><span class="cc-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg></span><span class="cc-text"><b>Join Discord</b><small>Gabung komunitas</small></span><span class="cc-arrow" aria-hidden="true">↗</span></a><button class="contact-card" id="copy-discord" type="button"><span class="cc-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><span class="cc-text"><b>hargant</b><small>Salin username Discord</small></span><span class="cc-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg></span></button></div></div></div></section>
+</div></div></main>
+<footer><div class="wrap footer-row"><span>© <span id="year"></span> RIZXENN. All rights reserved.</span><span>Designed &amp; built with curiosity.</span></div></footer>
 <script>
-(function(){
-  var year=document.getElementById("year");
-  year.textContent=new Date().getFullYear();
-  var copyButton=document.getElementById("copy-discord");
-  copyButton.addEventListener("click",function(){
-    var value="hargant";
-    function fallback(){
-      var field=document.createElement("textarea");field.value=value;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();
-      try{document.execCommand("copy");copyButton.textContent="Copied: "+value}catch(e){copyButton.textContent=value}
-      field.remove();
-    }
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(function(){copyButton.textContent="Copied: "+value},fallback)}else{fallback()}
-  });
-  var items=document.querySelectorAll(".reveal");
-  if("IntersectionObserver" in window){
-    var observer=new IntersectionObserver(function(entries){
-      entries.forEach(function(entry){if(entry.isIntersecting){entry.target.classList.add("in");observer.unobserve(entry.target)}})
-    },{threshold:.12});
-    items.forEach(function(item){observer.observe(item)});
-  }else{items.forEach(function(item){item.classList.add("in")})}
-})();
+(function(){var noMotion=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;document.getElementById("year").textContent=new Date().getFullYear();
+function countTo(el,to,dur){var start=null;function tick(t){if(start===null)start=t;var p=Math.min((t-start)/dur,1),e=1-Math.pow(1-p,3);el.textContent=Math.round(to*e);if(p<1)requestAnimationFrame(tick)}requestAnimationFrame(tick)}
+function fillSkill(card){var level=parseInt(card.getAttribute("data-level"),10);if(isNaN(level)||card.getAttribute("data-done"))return;card.setAttribute("data-done","1");var fill=card.querySelector(".meter-fill"),num=card.querySelector(".skill-pct i");if(noMotion){fill.style.width=level+"%";num.textContent=level;return}var delay=(parseFloat(card.style.getPropertyValue("--d"))||0)*1000;setTimeout(function(){fill.style.width=level+"%";countTo(num,level,1500)},delay)}
+function runCounters(page){page.querySelectorAll("[data-count]").forEach(function(el){if(el.getAttribute("data-done"))return;el.setAttribute("data-done","1");var n=parseInt(el.getAttribute("data-count"),10);if(noMotion)el.textContent=n;else countTo(el,n,1200)})}
+function revealPage(page){var i=0;page.querySelectorAll(".reveal").forEach(function(r){if(r.classList.contains("in"))return;if(!noMotion&&i<8){r.style.transitionDelay=(i*70)+"ms";(function(el){setTimeout(function(){el.style.transitionDelay=""},1100)})(r)}i++;r.classList.add("in");fillSkill(r)});runCounters(page)}
+var pagesBox=document.getElementById("pages"),track=document.getElementById("track"),pageEls=Array.prototype.slice.call(track.querySelectorAll(".page")),names=pageEls.map(function(p){return p.getAttribute("data-page")}),navLinks=Array.prototype.slice.call(document.querySelectorAll("nav a")),current=-1,moveTimer;
+function nameFromHash(h){h=(h||"").replace("#","");if(h==="top")h="home";return names.indexOf(h)>-1?h:"home"}function setHeight(){if(current>-1)pagesBox.style.height=pageEls[current].offsetHeight+"px"}
+function go(name,instant){var i=names.indexOf(name);if(i<0)i=0;if(i===current)return;var first=current<0,still=first||instant||noMotion;current=i;if(still){track.style.transition="none";pagesBox.style.transition="none"}else{track.classList.add("moving");clearTimeout(moveTimer);moveTimer=setTimeout(function(){track.classList.remove("moving")},720)}track.style.transform="translateX(-"+(i*100)+"%)";pageEls.forEach(function(p,k){var on=k===i;p.classList.toggle("active",on);if(on){p.removeAttribute("inert");p.removeAttribute("aria-hidden")}else{p.setAttribute("inert","");p.setAttribute("aria-hidden","true")}});navLinks.forEach(function(a){var on=nameFromHash(a.getAttribute("href"))===names[i];a.classList.toggle("active",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});setHeight();if(still){void track.offsetHeight;track.style.transition="";pagesBox.style.transition=""}if(!first)window.scrollTo(0,0);revealPage(pageEls[i])}
+function push(name){var h="#"+(name==="home"?"top":name);try{if(location.hash!==h)history.pushState(null,"",h)}catch(err){}}
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||a.getAttribute("href").length<2)return;e.preventDefault();var n=nameFromHash(a.getAttribute("href"));go(n);push(n)});window.addEventListener("popstate",function(){go(nameFromHash(location.hash))});
+var sx=0,sy=0,st=0;pagesBox.addEventListener("touchstart",function(e){var t=e.changedTouches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});pagesBox.addEventListener("touchend",function(e){var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6||Date.now()-st>700)return;var next=current+(dx<0?1:-1);if(next<0||next>=names.length)return;go(names[next]);push(names[next])},{passive:true});
+if("ResizeObserver" in window){var ro=new ResizeObserver(setHeight);pageEls.forEach(function(p){ro.observe(p)})}window.addEventListener("resize",setHeight);go(nameFromHash(location.hash),true);
+var copyButton=document.getElementById("copy-discord");copyButton.addEventListener("click",function(){var value="hargant";function done(ok){var s=copyButton.querySelector("small");if(!s.dataset.t)s.dataset.t=s.textContent;s.textContent=ok?"Tersalin ✓":"Salin manual: "+value;copyButton.classList.toggle("copied",ok);clearTimeout(done.t);done.t=setTimeout(function(){s.textContent=s.dataset.t;copyButton.classList.remove("copied")},2000)}function fallback(){var field=document.createElement("textarea");field.value=value;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}done(ok);field.remove()}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(function(){done(true)},fallback)}else{fallback()}})})();
 </script>
 </body>
 </html>
