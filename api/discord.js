@@ -307,8 +307,8 @@ async function route(i, req) {
         if (!did) return msg("Could not identify your Discord account.");
         const token = crypto.randomBytes(16).toString("hex");
         await redis("SET", "getkey:token:" + token, JSON.stringify({ discordId: did, createdAt: Date.now() }), "EX", 1800);
-        const base = String(process.env.PUBLIC_BASE_URL || "https://rizxenn-code-rizxenn.vercel.app").replace(/\\/$/, "");
-        return msg("Your personal Get Key link (valid for 30 minutes):\\n" + base + "/getkey?t=" + token + "\\n\\nComplete the Moonetix offer to receive your key.");
+        const base = String(process.env.PUBLIC_BASE_URL || "https://rizxenn-code-rizxenn.vercel.app").replace(/\/$/, "");
+        return msg("Your personal Get Key link (valid for 30 minutes):\n" + base + "/getkey?t=" + token + "\n\nComplete the Moonetix offer to receive your key.");
       }
       case "redeem": return modal("m_redeem", "Redeem Key", [{ id: "key", label: "Your key", ph: "RIZ-XXXX-XXXX-XXXX-XXXX", max: 40 }]);
       case "script": return getScript();
