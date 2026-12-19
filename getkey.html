@@ -14,12 +14,28 @@ h1{font-size:28px;margin:14px 0 8px;line-height:1.15}p{font-size:14px;line-heigh
 <button class="btn" id="go">Lanjutkan ke Moonetix</button><div class="msg" id="msg">Link ini hanya dapat digunakan sekali dan berlaku terbatas.</div>
 </div><script>
 var btn=document.getElementById("go"),msg=document.getElementById("msg");
-var token=new URLSearchParams(location.search).get("t");
+var token=new URLSearchParams(location.search).get("t"),polling=false;
 btn.addEventListener("click",async function(){
  if(!token){msg.className="msg err";msg.textContent="Buka link Get Key melalui tombol di Discord RIZXENN.";btn.disabled=true;return}
  btn.disabled=true;msg.className="msg";msg.textContent="Menyiapkan offerwall...";
- try{var r=await fetch("/api/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token})});var d=await r.json();if(!d.ok)throw new Error(d.message||"Gagal");if(d.status==="has_key"){location.href="/claim";return}location.href=d.url}
- catch(e){msg.className="msg err";msg.textContent=e.message||"Terjadi kesalahan";btn.disabled=false}
+ try{
+  var r=await fetch("/api/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token})});
+  var d=await r.json();if(!d.ok)throw new Error(d.message||"Gagal");
+  if(d.status==="has_key"){location.href="/claim";return}
+  var wall=window.open(d.url,"_blank");
+  if(!wall){location.href=d.url;return}
+  token=null;history.replaceState({}, "", "/getkey");
+  btn.textContent="Check Key";btn.disabled=false;
+  msg.textContent="Selesaikan offer di tab Moonetix yang terbuka. Halaman ini akan memeriksa key secara berkala.";
+  if(!polling){polling=true;var tries=0;var timer=setInterval(async function(){
+   tries++;try{var q=await fetch("/api/claim",{cache:"no-store"});var v=await q.json();if(v.ok&&v.key){clearInterval(timer);location.href="/claim";return}}catch(e){}
+   if(tries>=180){clearInterval(timer);polling=false;msg.className="msg err";msg.textContent="Belum menerima konfirmasi. Jika offer sudah selesai, tekan Check Key lagi."}
+  },5000)}
+ }catch(e){msg.className="msg err";msg.textContent=e.message||"Terjadi kesalahan";btn.disabled=false}
+});
+btn.addEventListener("click",async function(){
+ if(token||polling)return;
+ try{var r=await fetch("/api/claim",{cache:"no-store"});var d=await r.json();if(d.ok&&d.key)location.href="/claim";else{msg.className="msg err";msg.textContent=d.message||"Key belum diterima. Selesaikan offer terlebih dahulu."}}catch(e){msg.className="msg err";msg.textContent="Tidak dapat terhubung ke server."}
 });
 if(!token){btn.disabled=true;msg.className="msg err";msg.textContent="Buka link Get Key melalui tombol di Discord RIZXENN."}
 </script></body></html>
