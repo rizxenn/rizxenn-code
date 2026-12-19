@@ -3,319 +3,215 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadstring Generator</title>
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#080914">
+<meta name="description" content="RIZXENN — independent developer yang membangun tools, script Lua, automasi Discord, dan proyek digital.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RIZXENN — Developer & Digital Projects">
+<meta property="og:description" content="Personal portfolio RIZXENN. Explore projects, skills, and ways to connect.">
+<meta property="og:image" content="https://cdn.phototourl.com/anon/2026-12-03-bf0bb1cd-83f4-46be-8303-0ac1e50f5916.png">
+<title>RIZXENN — Developer & Digital Projects</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#14102a;--card:#fff;--yellow:#ffd83d;--purple:#8b6cff;--pink:#ff5c93;--blue:#8ed1ff;--green:#9bffb0;--rose:#ffadd2;--bg1:#f9cfe6;--bg2:#d9f2ee;--bg3:#d4c8ff;--text:#14102a;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#3a1f3f;--bg2:#1c3a38;--bg3:#2a2250;--card:#fff}}
-:root[data-theme="dark"]{--bg1:#3a1f3f;--bg2:#1c3a38;--bg3:#2a2250}
+:root{color-scheme:dark;--bg:#080914;--panel:#101222;--panel2:#14172b;--line:rgba(255,255,255,.1);--text:#f2f3ff;--muted:#a2a7c1;--purple:#9878ff;--cyan:#63e2e8;--pink:#ff78b7;--grad:linear-gradient(115deg,var(--purple),var(--cyan));--radius:22px}
 *{box-sizing:border-box}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;font-family:Lexend,system-ui,sans-serif;color:var(--text);background:linear-gradient(170deg,var(--bg1),var(--bg2) 55%,var(--bg3));background-color:var(--bg1);min-height:100vh;padding-bottom:110px}
-:root[data-theme="dark"] body,@media (prefers-color-scheme:dark){}
-.wrap{max-width:560px;margin:0 auto;padding:12px 16px}
-.top{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
-.logo,.iconbtn{width:36px;height:36px;border:2.5px solid var(--ink);border-radius:10px;background:var(--yellow);display:grid;place-items:center;box-shadow:2px 2px 0 var(--ink);font-weight:800;font-size:13px}
-.iconbtn{background:#fff;cursor:pointer}
-.pill{margin-left:auto;border:2px solid var(--ink);background:#fff;border-radius:99px;padding:4px 14px;font-size:13px;font-weight:700;color:var(--ink)}
-.box{border:3px solid var(--ink);border-radius:22px;box-shadow:5px 5px 0 var(--ink);color:var(--ink)}
-.hero{background:var(--purple);padding:22px 18px 20px;margin-top:14px;position:relative;overflow:hidden}
-.hero:after{content:"";position:absolute;right:-50px;top:-60px;width:170px;height:170px;border-radius:50%;background:#c862c9;border:3px solid var(--ink);opacity:.9}
-.tag{display:inline-block;background:var(--yellow);border:2px solid var(--ink);border-radius:99px;padding:3px 12px;font-size:12px;font-weight:700;transform:rotate(-3deg)}
-h1{font-size:38px;line-height:1.08;margin:14px 0 12px;font-weight:800;letter-spacing:-.5px;max-width:300px;position:relative;z-index:1}
-h1 mark{background:var(--yellow);border:2.5px solid var(--ink);border-radius:10px;padding:0 8px;display:inline-block;transform:rotate(-1.5deg);color:var(--ink)}
-.hero p{font-size:14px;line-height:1.6;font-weight:500;max-width:330px;margin:0 0 16px;position:relative;z-index:1}
-.robot{position:absolute;right:10px;top:70px;width:150px;z-index:0}
-.btns{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
-.btn{font:inherit;font-weight:700;font-size:14px;border:3px solid var(--ink);border-radius:14px;padding:11px 18px;background:var(--pink);box-shadow:3px 3px 0 var(--ink);cursor:pointer;color:var(--ink);display:inline-flex;gap:8px;align-items:center}
-.btn.w{background:#fff}.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
-.bar{margin:16px -16px 0;background:var(--ink);transform:rotate(-1deg);overflow:hidden;white-space:nowrap;padding:14px 0;border-block:2px solid var(--ink)}
-.bar div{display:inline-block;color:var(--yellow);font-weight:800;letter-spacing:1px;font-size:15px;animation:mq 18s linear infinite}
-.bar span{margin:0 22px}
-@keyframes mq{to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.bar div{animation:none}}
-.stats{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:12px;margin-top:16px}
-.stat{padding:14px 12px 12px;min-height:118px;display:flex;flex-direction:column;justify-content:flex-end}
-.stat b{font-size:34px;line-height:1;font-weight:800}.stat.g b{font-size:30px}
-.stat small{font-size:12px;font-weight:500;margin-top:6px}
-.ic{width:38px;height:38px;border:2.5px solid var(--ink);border-radius:11px;background:#fff;display:grid;place-items:center;margin-bottom:auto}
-h2{font-size:19px;font-weight:800;margin:26px 0 14px;display:flex;align-items:center;gap:10px}
-h2:after{content:"";flex:1;border-top:2px dashed rgba(20,16,42,.35)}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.step{background:#fff;padding:14px 10px;position:relative;font-size:12px;line-height:1.45}
-.step b{display:block;font-size:14px;margin:10px 0 4px}
-.num{position:absolute;top:-10px;left:-4px;width:26px;height:26px;border-radius:50%;background:var(--pink);border:2px solid var(--ink);display:grid;place-items:center;font-size:12px;font-weight:700}
-.why{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.why .box{padding:14px;font-size:13px;line-height:1.45}.why b{display:block;font-size:16px;margin:10px 0 4px}
-.dev{background:var(--pink);padding:18px;margin-top:24px}
-.dev h3{margin:0 0 6px;font-size:18px}.dev p{margin:0 0 10px;font-size:13px;line-height:1.5}
-.faq{background:#fff;padding:14px 16px;margin-bottom:12px;cursor:pointer}
-.faq b{font-size:14px}.faq p{margin:8px 0 0;font-size:13px;line-height:1.5;display:none}.faq.open p{display:block}
-.view{display:none}.view.on{display:block}
-textarea{width:100%;min-height:170px;border:3px solid var(--ink);border-radius:16px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;background:#fff;color:var(--ink);resize:vertical}
-.out{background:var(--ink);color:var(--green);padding:12px;border-radius:14px;font:12px/1.5 ui-monospace,Menlo,monospace;word-break:break-all;margin:8px 0 12px;max-height:200px;overflow:auto;border:3px solid var(--ink)}
-.panel{background:#fff;padding:16px;margin-top:14px}
-.item{background:#fff;padding:12px;margin-bottom:12px;font-size:13px}.item code{display:block;word-break:break-all;margin:6px 0;font-size:12px}
-.empty{background:#fff;padding:22px;text-align:center;font-size:14px;line-height:1.5}
-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:4px 4px 0 var(--ink);display:flex;gap:4px;padding:6px;z-index:20}
-nav button{font:inherit;font-size:11px;font-weight:700;border:2px solid transparent;border-radius:14px;background:none;padding:8px 12px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:var(--ink)}
-nav button.on{background:var(--yellow);border-color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
-nav svg,.ic svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-
-.pf{display:flex;gap:16px;align-items:center;background:var(--yellow);padding:18px;margin-top:0}
-.ava{width:104px;height:104px;flex:none;border:3px solid var(--ink);border-radius:50%;background:#fff;overflow:hidden;box-shadow:4px 4px 0 var(--ink);display:grid;place-items:center;font-weight:800;font-size:34px}
-.ava img{width:100%;height:100%;object-fit:cover;display:block}
-.pf h3{margin:0;font-size:26px;letter-spacing:-.5px}.pf p{margin:4px 0 0;font-size:13px;font-weight:500;line-height:1.45}
-.dh{font-size:26px;font-weight:800;margin:30px 0 6px;display:flex;align-items:center;gap:8px}
-.dh i{width:12px;height:12px;border-radius:50%;background:var(--pink);border:2px solid var(--ink);display:inline-block}
-.ul{height:5px;width:56px;background:var(--yellow);border:2px solid var(--ink);border-radius:4px;margin-bottom:14px}
-.about{background:#fff;padding:16px;font-size:14px;line-height:1.7;margin-bottom:14px}
-.quote{background:var(--yellow);padding:18px;text-align:center;font-weight:800;font-size:19px;line-height:1.3}
-.sk{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.sk .box{background:#fff;padding:12px;font-size:13px;font-weight:700;box-shadow:3px 3px 0 var(--ink);border-width:2.5px;border-radius:16px}
-.sk .row{display:flex;justify-content:space-between;margin-bottom:8px}
-.trk{height:14px;border:2.5px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
-.trk i{display:block;height:100%;border-right:2.5px solid var(--ink)}
-.sk .full{grid-column:1/-1;background:var(--yellow)}.sk .full .trk i{background:var(--ink);border:0}
-.proj{background:linear-gradient(135deg,#ffd83d,#ff8fa3 70%,#ff5c93);padding:14px}
-.proj .in{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:4px 4px 0 var(--ink);padding:16px}
-.badge{display:inline-block;background:var(--green);border:2px solid var(--ink);border-radius:99px;padding:2px 10px;font-size:11px;font-weight:700;margin:10px 0 6px}
-.proj h4{margin:4px 0 6px;font-size:20px}.proj p{margin:0 0 12px;font-size:13px;line-height:1.5}
-.tl{border-left:4px solid var(--ink);margin-left:8px;padding-left:18px}
-.tl div{position:relative;background:#fff;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.5}
-.tl div:before{content:"";position:absolute;left:-30px;top:16px;width:14px;height:14px;border-radius:50%;background:var(--pink);border:3px solid var(--ink)}
-.tl b{display:block;font-size:14px}
-.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
-.toast.on{opacity:1}
-label{font-weight:700;font-size:14px;display:block;margin-bottom:8px}
-:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit}
+.wrap{width:min(1100px,calc(100% - 40px));margin:auto}
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(to bottom,#000,transparent 85%)}
+.glow{position:absolute;width:420px;height:420px;border-radius:50%;filter:blur(120px);opacity:.22}
+.glow.one{background:var(--purple);top:-220px;left:-120px}.glow.two{background:#168f9b;top:420px;right:-240px}
+header{position:sticky;top:0;z-index:20;background:rgba(8,9,20,.82);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+.nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.13em;font-size:14px}
+.brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--grad);color:#080914;font-weight:800;letter-spacing:0}
+nav{display:flex;align-items:center;gap:6px}
+nav a{color:var(--muted);font-size:13px;font-weight:700;padding:9px 13px;border-radius:99px}
+nav a:hover{color:var(--text);background:rgba(255,255,255,.07)}
+.nav-cta{border:1px solid rgba(152,120,255,.45);color:var(--text);background:rgba(152,120,255,.12)}
+section{padding:88px 0}
+.hero{padding:82px 0 68px}
+.hero-grid{display:grid;grid-template-columns:1.25fr .75fr;align-items:center;gap:54px}
+.kicker,.eyebrow{font:500 11px/1.4 "DM Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+.kicker{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);background:rgba(255,255,255,.035);padding:8px 12px;border-radius:99px}
+.kicker:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+h1{font-size:clamp(42px,7vw,76px);line-height:1.04;letter-spacing:-.055em;margin:24px 0 20px;max-width:760px}
+.gradient{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-copy{font-size:clamp(15px,2vw,18px);color:var(--muted);max-width:610px;margin:0 0 30px}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 18px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.045);color:var(--text);font-size:13px;font-weight:800;transition:.2s}
+.btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.09)}
+.btn.primary{border:0;color:#080914;background:var(--grad);box-shadow:0 10px 30px rgba(112,113,255,.2)}
+.btn svg{width:16px;height:16px}
+.profile-card{position:relative;justify-self:end;width:min(100%,330px);padding:14px;border:1px solid var(--line);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025));box-shadow:0 30px 90px rgba(0,0,0,.3)}
+.profile-image{aspect-ratio:1/1;border-radius:20px;overflow:hidden;background:var(--panel2)}
+.profile-image img{width:100%;height:100%;object-fit:cover}
+.profile-meta{display:flex;align-items:center;justify-content:space-between;padding:14px 4px 3px;gap:12px}
+.profile-meta strong{font-size:14px}.profile-meta span{font:11px "DM Mono",monospace;color:var(--cyan)}
+.hero-note{position:absolute;left:-35px;bottom:70px;padding:11px 14px;border:1px solid var(--line);border-radius:13px;background:#111427;color:var(--muted);font-size:11px;box-shadow:0 15px 35px rgba(0,0,0,.25)}
+.hero-note b{display:block;color:var(--text);font-size:13px}
+.section-head{max-width:650px;margin-bottom:34px}
+.eyebrow{display:block;margin-bottom:13px}
+h2{font-size:clamp(28px,4.5vw,43px);line-height:1.15;letter-spacing:-.04em;margin:0 0 13px}
+.section-head p,.muted{color:var(--muted)}
+.projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.project{padding:25px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.02));display:flex;flex-direction:column;min-height:245px;transition:.22s}
+.project:hover{transform:translateY(-4px);border-color:rgba(152,120,255,.5);background:var(--panel)}
+.project-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;gap:10px}
+.project-icon{width:43px;height:43px;border:1px solid var(--line);border-radius:13px;background:rgba(152,120,255,.12);display:grid;place-items:center;color:var(--cyan);font:18px "DM Mono",monospace}
+.status{font:10px "DM Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:6px 9px}
+.status.active{color:var(--cyan);border-color:rgba(99,226,232,.25)}
+.project h3{font-size:20px;letter-spacing:-.03em;margin:0 0 9px}
+.project p{font-size:13px;color:var(--muted);margin:0 0 20px;flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+.tags span{font:10px "DM Mono",monospace;color:#c9cce0;background:rgba(255,255,255,.055);padding:6px 8px;border-radius:7px}
+.project-link{font-size:12px;font-weight:800;color:var(--cyan);width:fit-content}
+.about-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+.panel{border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.035);padding:27px}
+.panel p{margin:0;color:var(--muted);font-size:14px}
+.quote{display:flex;flex-direction:column;justify-content:center;background:radial-gradient(circle at 10% 10%,rgba(152,120,255,.2),transparent 60%),var(--panel)}
+.quote strong{font-size:clamp(23px,3vw,32px);line-height:1.2;letter-spacing:-.04em}
+.quote span{font:11px "DM Mono",monospace;color:var(--cyan);margin-top:16px;letter-spacing:.12em}
+.skills{display:flex;flex-wrap:wrap;gap:10px}
+.skill{border:1px solid var(--line);background:rgba(255,255,255,.04);padding:11px 14px;border-radius:12px;font-size:13px;font-weight:700}
+.skill small{display:block;font:10px "DM Mono",monospace;color:var(--muted);margin-top:3px}
+.contact{border:1px solid rgba(152,120,255,.25);border-radius:28px;padding:clamp(28px,6vw,58px);text-align:center;background:radial-gradient(ellipse at 50% 0%,rgba(152,120,255,.2),transparent 65%),var(--panel)}
+.contact .section-head{margin:0 auto 25px}
+.contact .actions{justify-content:center}
+footer{padding:27px 0 42px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.footer-row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .65s ease,transform .65s ease}
+.reveal.in{opacity:1;transform:none}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+@media(max-width:760px){.wrap{width:min(100% - 32px,600px)}.nav{height:auto;min-height:66px;flex-wrap:wrap;padding:12px 0}nav{width:100%;overflow:auto;padding-bottom:3px}nav a{white-space:nowrap;padding:8px 11px}.hero{padding:55px 0 42px}.hero-grid{grid-template-columns:1fr;gap:34px}.profile-card{justify-self:start;width:min(72%,300px);margin-left:24px}.hero-note{left:auto;right:-45px;bottom:50px}section{padding:66px 0}.about-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.projects{grid-template-columns:1fr}.project{min-height:0;padding:22px}.profile-card{width:75%}h1{font-size:clamp(42px,12vw,60px)}.footer-row{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}*{transition:none!important}}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute"><defs>
-<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></symbol>
-<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
-<symbol id="i-hist" viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.4M3 4v4h4M12 7v5l3 2"/></symbol>
-<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
-<symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
-<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
-<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol>
-<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 01-.5-8 6 6 0 0111.5 1.5A3.5 3.5 0 0117.5 18M12 12v7M9 14l3-3 3 3"/></symbol>
-<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
-<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/></symbol>
-<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 010 7M22 20c0-3-1.5-5-4-5.8"/></symbol>
-</defs></svg>
-
-<div class="toast" id="toast"></div>
-<div class="wrap">
-  <div class="top"><div class="logo">&lt;/&gt;</div>Loadstring Generator<span class="pill" id="who">Hadis</span></div>
-
-  <!-- HOME -->
-  <section class="view on" id="v-home">
-    <div class="hero box">
-      <span class="tag">✦ by RIZXENN</span>
-      <h1>Ubah script jadi <mark>loadstring</mark> dalam sekali klik.</h1>
-      <p>Loadstring Generator mengubah script Lua kamu menjadi link raw dan satu baris loadstring yang siap dipakai. Script otomatis diacak (obfuscate), lalu diunggah ke GitHub Gist.</p>
-      <svg class="robot" viewBox="0 0 150 190" aria-hidden="true">
-        <circle cx="75" cy="12" r="8" fill="#ff5c93" stroke="#14102a" stroke-width="3"/><path d="M75 20v14" stroke="#14102a" stroke-width="4"/>
-        <rect x="22" y="34" width="106" height="78" rx="22" fill="#ffd83d" stroke="#14102a" stroke-width="4"/>
-        <rect x="32" y="46" width="86" height="46" rx="16" fill="#14102a"/>
-        <circle cx="58" cy="68" r="10" fill="#fff"/><circle cx="92" cy="68" r="10" fill="#fff"/><circle cx="60" cy="70" r="4.5" fill="#14102a"/><circle cx="94" cy="70" r="4.5" fill="#14102a"/>
-        <path d="M65 82q10 8 20 0" stroke="#5ff0c8" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-        <rect x="6" y="62" width="14" height="26" rx="6" fill="#8b6cff" stroke="#14102a" stroke-width="3.5"/><rect x="130" y="62" width="14" height="26" rx="6" fill="#8b6cff" stroke="#14102a" stroke-width="3.5"/>
-        <rect x="30" y="118" width="90" height="60" rx="18" fill="#ff5c93" stroke="#14102a" stroke-width="4"/>
-        <rect x="52" y="134" width="46" height="28" rx="10" fill="#14102a"/><text x="75" y="153" text-anchor="middle" fill="#5ff0c8" font-size="15" font-weight="800" font-family="monospace">&lt;/&gt;</text>
-        <rect x="8" y="122" width="14" height="46" rx="7" fill="#5ff0c8" stroke="#14102a" stroke-width="3.5"/><rect x="128" y="122" width="14" height="46" rx="7" fill="#5ff0c8" stroke="#14102a" stroke-width="3.5"/>
-      </svg>
-      <div class="btns" style="margin-top:150px"><button class="btn" data-go="gen"><svg width="16" height="16"><use href="#i-bolt" style="stroke:#14102a;fill:none;stroke-width:2"/></svg>Mulai buat</button><button class="btn w" data-go="dev"><svg width="16" height="16"><use href="#i-user" style="stroke:#14102a;fill:none;stroke-width:2"/></svg>Kenal developer</button></div>
-    </div>
-    <div class="bar"><div><span>GITHUB GIST ◆</span><span>LUA ◆</span><span>RIZXENN ◆</span><span>LOADSTRING ◆</span><span>RAW LINK ◆</span><span>GITHUB GIST ◆</span><span>LUA ◆</span><span>RIZXENN ◆</span><span>LOADSTRING ◆</span><span>RAW LINK ◆</span></div></div>
-    <div class="stats">
-      <div class="box stat" style="background:var(--yellow)"><div class="ic"><svg><use href="#i-file"/></svg></div><b id="cnt">0</b><small>Script milikmu</small></div>
-      <div class="box stat" style="background:var(--blue)"><div class="ic"><svg><use href="#i-users"/></svg></div><b>1</b><small>Akun di perangkat ini</small></div>
-      <div class="box stat g" style="background:var(--green)"><div class="ic"><svg><use href="#i-cloud"/></svg></div><b>Gist</b><small>Penyimpanan raw</small></div>
-    </div>
-    <h2>Cara kerja</h2>
-    <div class="steps">
-      <div class="box step"><span class="num">1</span><div class="ic"><svg><use href="#i-code"/></svg></div><b>Tempel script</b>Masukkan script Lua mentah ke kolom input.</div>
-      <div class="box step"><span class="num">2</span><div class="ic"><svg><use href="#i-shield"/></svg></div><b>Diacak otomatis</b>Script di-obfuscate lalu diunggah ke Gist.</div>
-      <div class="box step"><span class="num">3</span><div class="ic"><svg><use href="#i-link"/></svg></div><b>Salin hasilnya</b>Ambil link raw atau loadstring satu baris.</div>
-    </div>
-    <h2>Kenapa Loadstring Generator?</h2>
-    <div class="why">
-      <div class="box" style="background:var(--yellow)"><div class="ic"><svg><use href="#i-shield"/></svg></div><b>Obfuscate</b>Script mentah dan versi acak tersimpan rapi di riwayat.</div>
-      <div class="box" style="background:var(--blue)"><div class="ic"><svg><use href="#i-cloud"/></svg></div><b>GitHub Gist</b>Link raw stabil dari Gist, tanpa hosting sendiri.</div>
-      <div class="box" style="background:var(--green)"><div class="ic"><svg><use href="#i-lock"/></svg></div><b>Akun lokal</b>Akun dan riwayat disimpan di browser, tanpa database.</div>
-      <div class="box" style="background:var(--rose)"><div class="ic"><svg><use href="#i-bolt"/></svg></div><b>Cepat</b>Dari tempel sampai salin hanya beberapa detik.</div>
-    </div>
-    <div class="box dev"><h3>Siapa pembuatnya?</h3><p>Website ini dibuat oleh RIZXENN, developer yang suka membuat tools kecil yang berguna. Akun dan riwayat tersimpan di browser (local storage), tanpa database eksternal.</p></div>
-    <h2>Pertanyaan umum</h2>
-    <div class="box faq open"><b>Apa itu loadstring?</b><p>Loadstring adalah satu baris kode yang mengambil script dari sebuah link, lalu langsung menjalankannya.</p></div>
-    <div class="box faq"><b>Apakah data saya aman?</b><p>Akun dan riwayat hanya disimpan di browser perangkat ini. Menghapus data browser akan menghapus riwayat.</p></div>
-  </section>
-
-  <!-- GENERATOR -->
-  <section class="view" id="v-gen">
-    <h2>Buat loadstring</h2>
-    <label for="src">Script Lua</label>
-    <textarea id="src" placeholder="print('Halo dunia')"></textarea>
-    <div class="btns" style="margin-top:12px"><button class="btn" id="make">Buat loadstring</button><button class="btn w" id="clear">Kosongkan</button></div>
-    <div class="box panel" id="res" hidden>
-      <label>Link raw</label><div class="out" id="o0"></div>
-      <button class="btn w" id="cp0" style="margin-bottom:14px">Salin link raw</button>
-      <label>Loadstring satu baris</label><div class="out" id="o1"></div>
-      <button class="btn w" id="cp1">Salin loadstring</button>
+<div class="bg" aria-hidden="true"><div class="glow one"></div><div class="glow two"></div></div>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="RIZXENN home"><span class="brand-mark">R</span><span>RIZXENN</span></a>
+    <nav aria-label="Navigasi utama">
+      <a href="#projects">Projects</a><a href="#about">About</a><a href="#skills">Skills</a><a href="#contact" class="nav-cta">Contact ↗</a>
+    </nav>
+  </div>
+</header>
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="reveal">
+        <span class="kicker">Independent Developer · Indonesia</span>
+        <h1>Building useful things, <span class="gradient">one idea at a time.</span></h1>
+        <p class="hero-copy">Saya RIZXENN. Saya mengeksplorasi dunia pengembangan digital melalui web, Lua scripting, dan automasi komunitas. Dari ide sederhana menjadi tools yang bisa digunakan.</p>
+        <div class="actions">
+          <a class="btn primary" href="#projects">Explore projects <span aria-hidden="true">↘</span></a>
+          <a class="btn" href="https://discord.com/invite/phfAtYMcj" target="_blank" rel="noopener noreferrer">Connect on Discord ↗</a>
+        </div>
+      </div>
+      <div class="profile-card reveal">
+        <div class="profile-image"><img src="https://cdn.phototourl.com/anon/2026-12-03-bf0bb1cd-83f4-46be-8303-0ac1e50f5916.png" alt="Foto profil RIZXENN" width="600" height="600" onerror="this.style.display='none'"></div>
+        <div class="profile-meta"><strong>RIZXENN</strong><span>CREATIVE / DEVELOPER</span></div>
+        <div class="hero-note"><b>Keep building.</b>Keep improving.</div>
+      </div>
     </div>
   </section>
 
-  <!-- HISTORY -->
-  <section class="view" id="v-hist">
-    <h2>Riwayat</h2><div id="list"></div>
-  </section>
-
-  <!-- DEV -->
-  <section class="view" id="v-dev">
-    <div class="box pf">
-      <div class="ava"><img src="https://cdn.phototourl.com/anon/2026-11-28-b0ebe8fb-3bbc-4624-bd52-00a5cbc16d76.png" alt="Foto profil RIZXENN" onerror="this.remove();this.parentNode.textContent='R'"></div>
-      <div><h3>RIZXENN</h3><p>Developer independen yang suka membuat tools kecil yang berguna.</p></div>
-    </div>
-
-    <div class="dh">About Me <i></i></div><div class="ul"></div>
-    <div class="box about">Saya RIZXENN, developer independen yang terus belajar dan membangun berbagai proyek digital. Saya percaya setiap ide bisa berkembang kalau berani mulai, mau bereksperimen, dan terus memperbaiki hasilnya.</div>
-    <div class="box quote">Keep Building. Keep Improving.</div>
-
-    <div class="dh">Skills <i></i></div><div class="ul"></div>
-    <div class="sk">
-      <div class="box"><div class="row"><span>HTML</span><span>90%</span></div><div class="trk"><i style="width:90%;background:var(--pink)"></i></div></div>
-      <div class="box"><div class="row"><span>CSS</span><span>75%</span></div><div class="trk"><i style="width:75%;background:#4f8cff"></i></div></div>
-      <div class="box"><div class="row"><span>JavaScript</span><span>85%</span></div><div class="trk"><i style="width:85%;background:#6fd07a"></i></div></div>
-      <div class="box"><div class="row"><span>Lua</span><span>80%</span></div><div class="trk"><i style="width:80%;background:#4f8cff"></i></div></div>
-      <div class="box full"><div class="row"><span>Vibe Coding</span><span>100%</span></div><div class="trk"><i style="width:100%"></i></div></div>
-    </div>
-
-    <div class="dh">Projects <i></i></div><div class="ul"></div>
-    <div class="box proj"><div class="in">
-      <div class="ic" style="background:var(--yellow)"><svg><use href="#i-code"/></svg></div>
-      <span class="badge">Proyek utama</span>
-      <h4>Loadstring Generator</h4>
-      <p>Ubah script Lua jadi link raw dan satu baris loadstring dalam sekali klik, dengan penyimpanan GitHub Gist.</p>
-      <button class="btn" style="background:var(--yellow)" data-go="gen">Coba sekarang</button>
-    </div></div>
-
-    <div class="dh">Journey <i></i></div><div class="ul"></div>
-    <div class="tl">
-      <div class="box"><b>Mulai belajar web</b>Mengenal HTML, CSS, dan JavaScript lewat proyek-proyek kecil.</div>
-      <div class="box"><b>Membuat tools sendiri</b>Membangun utilitas digital yang berguna untuk dipakai sehari-hari.</div>
-      <div class="box"><b>Loadstring Generator</b>Merilis tools untuk mengubah script Lua menjadi loadstring siap pakai.</div>
+  <section id="projects">
+    <div class="wrap">
+      <div class="section-head reveal"><span class="eyebrow">01 / Selected work</span><h2>Projects & <span class="gradient">experiments.</span></h2><p>Beberapa proyek dan eksperimen digital yang pernah saya kerjakan. Status ditampilkan apa adanya.</p></div>
+      <div class="projects">
+        <article class="project reveal">
+          <div class="project-top"><div class="project-icon">01</div><span class="status active">In development</span></div>
+          <h3>RIZXENN Panel</h3>
+          <p>Ekosistem Discord bot dan backend untuk mengelola akses member, redeem key, pengiriman script, statistik, serta tools komunitas.</p>
+          <div class="tags"><span>JavaScript</span><span>Discord API</span><span>Vercel</span><span>Redis</span></div>
+          <a class="project-link" href="https://github.com/rizxenn/rizxenn-code" target="_blank" rel="noopener noreferrer">Explore repository ↗</a>
+        </article>
+        <article class="project reveal">
+          <div class="project-top"><div class="project-icon">02</div><span class="status">Experiment</span></div>
+          <h3>Chess Training Studio</h3>
+          <p>Eksperimen antarmuka latihan catur berbasis Lua dengan beberapa mode engine dan fitur analisis posisi.</p>
+          <div class="tags"><span>Lua</span><span>Stockfish</span><span>UI</span><span>API</span></div>
+          <span class="project-link">Personal experiment</span>
+        </article>
+        <article class="project reveal">
+          <div class="project-top"><div class="project-icon">03</div><span class="status">Selected work</span></div>
+          <h3>Roblox Lua Scripts</h3>
+          <p>Eksplorasi pembuatan script dan antarmuka GUI untuk pengalaman bermain serta eksperimen mekanik di Roblox.</p>
+          <div class="tags"><span>Lua</span><span>Roblox</span><span>GUI</span></div>
+          <span class="project-link">Script development</span>
+        </article>
+        <article class="project reveal">
+          <div class="project-top"><div class="project-icon">04</div><span class="status">Archived</span></div>
+          <h3>Loadstring Generator</h3>
+          <p>Tools untuk mengubah script Lua menjadi raw link dan format loadstring. Proyek ini sudah diarsipkan dan tidak lagi menjadi layanan utama.</p>
+          <div class="tags"><span>HTML</span><span>JavaScript</span><span>GitHub Gist</span></div>
+          <span class="project-link">Archived project</span>
+        </article>
+      </div>
     </div>
   </section>
-</div>
 
-<nav>
-  <button class="on" data-go="home"><svg><use href="#i-home"/></svg>Home</button>
-  <button data-go="gen"><svg><use href="#i-bolt"/></svg>Loadstring</button>
-  <button data-go="hist"><svg><use href="#i-hist"/></svg>Riwayat</button>
-  <button data-go="dev"><svg><use href="#i-user"/></svg>Developer</button>
-</nav>
+  <section id="about">
+    <div class="wrap">
+      <div class="section-head reveal"><span class="eyebrow">02 / About</span><h2>Curious by nature.<br><span class="gradient">Built through practice.</span></h2></div>
+      <div class="about-grid">
+        <div class="panel reveal"><p>Saya adalah developer independen yang senang mempelajari teknologi dan membangun proyek digital. Saya banyak bereksperimen dengan web development, Lua scripting, dan integrasi Discord. Setiap proyek menjadi kesempatan untuk memahami masalah, mencoba pendekatan baru, dan meningkatkan kualitas hasil.</p></div>
+        <div class="panel quote reveal"><strong>“Good ideas become useful when you keep working on them.”</strong><span>MY BUILDING PRINCIPLE</span></div>
+      </div>
+    </div>
+  </section>
 
+  <section id="skills">
+    <div class="wrap">
+      <div class="section-head reveal"><span class="eyebrow">03 / Toolkit</span><h2>Tools I work <span class="gradient">with.</span></h2><p>Bidang dan teknologi yang saya gunakan dalam proses belajar maupun pengembangan proyek.</p></div>
+      <div class="skills reveal">
+        <div class="skill">HTML<small>WEB STRUCTURE</small></div><div class="skill">CSS<small>INTERFACE DESIGN</small></div><div class="skill">JavaScript<small>WEB DEVELOPMENT</small></div><div class="skill">Lua<small>SCRIPT DEVELOPMENT</small></div><div class="skill">Discord API<small>BOT INTEGRATION</small></div><div class="skill">GitHub<small>VERSION CONTROL</small></div><div class="skill">Vercel<small>DEPLOYMENT</small></div><div class="skill">Redis<small>DATA / CACHE</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact">
+    <div class="wrap">
+      <div class="contact reveal">
+        <div class="section-head"><span class="eyebrow">04 / Get in touch</span><h2>Have an idea?<br><span class="gradient">Let's connect.</span></h2><p>Untuk diskusi, kolaborasi, atau melihat perkembangan proyek, kamu bisa menghubungi saya melalui kanal berikut.</p></div>
+        <div class="actions">
+          <a class="btn primary" href="https://discord.com/invite/phfAtYMcj" target="_blank" rel="noopener noreferrer">Join Discord ↗</a>
+          <a class="btn" href="https://github.com/rizxenn/rizxenn-code" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          <button class="btn" id="copy-discord" type="button">Copy Discord username</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap footer-row"><span>© <span id="year"></span> RIZXENN. All rights reserved.</span><span>Designed & built with curiosity.</span></div></footer>
 <script>
 (function(){
-var $=function(s){return document.querySelector(s)},KEY="lsg_history";
-function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
-function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-var hist=load(KEY,[]),mem={};
-var name="Hadis";
-function toast(t){var e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(function(){e.classList.remove("on")},1600)}
-function go(v){
-  document.querySelectorAll(".view").forEach(function(x){x.classList.toggle("on",x.id==="v-"+v)});
-  document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.go===v)});
-  if(v==="hist")render();window.scrollTo(0,0)
-}
-document.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.go)})});
-document.querySelectorAll(".faq").forEach(function(f){f.addEventListener("click",function(){f.classList.toggle("open")})});
-function stats(){$("#cnt").textContent=hist.length;$("#who").textContent=name}
-function randName(len){
-  var a="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",b=a+"0123456789_";
-  var s=a[Math.floor(Math.random()*a.length)];
-  for(var i=1;i<len;i++)s+=b[Math.floor(Math.random()*b.length)];
-  return s
-}
-function randKey(n){
-  var k=[];for(var i=0;i<n;i++)k.push(1+Math.floor(Math.random()*254));return k
-}
-function shuffle(a){
-  a=a.slice();
-  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}
-  return a
-}
-function obf(src){
-  var key=randKey(12+Math.floor(Math.random()*8));
-  var bytes=[];
-  var srcBytes=new TextEncoder().encode(src);
-  for(var i=0;i<srcBytes.length;i++)bytes.push(srcBytes[i]^key[i%key.length]);
-  var names={};
-  ["k","b","s","i","c","n","f","j1","j2","j3"].forEach(function(x){names[x]=randName(5+Math.floor(Math.random()*6))});
-  var junkPool=shuffle([
-    "local "+randName(6)+"="+(100+Math.floor(Math.random()*9000)),
-    "local "+randName(6)+'="'+randName(8)+'"',
-    "local "+randName(6)+"=os and os.clock and os.clock() or 0",
-    "local "+randName(6)+"={}",
-    "local "+randName(6)+"=(function() return "+(1+Math.floor(Math.random()*50))+" end)()"
-  ]).slice(0,3);
-  var keyLua="{"+key.join(",")+"}";
-  var bytesLua="{"+bytes.join(",")+"}";
-  var lua = "local "+names.k+"="+keyLua+";"
-    + "local "+names.b+"="+bytesLua+";"
-    + junkPool.join(";")+";"
-    + "local "+names.n+"=#"+names.k+";"
-    + "local "+names.s+"={};"
-    + "for "+names.i+"=1,#"+names.b+" do "
-    +   "local "+names.c+"=bit32.bxor("+names.b+"["+names.i+"],"+names.k+"[(("+names.i+"-1)%"+names.n+")+1]);"
-    +   names.s+"["+names.i+"]=string.char("+names.c+")"
-    + " end;"
-    + "local "+names.f+"=table.concat("+names.s+");"
-    + "loadstring("+names.f+")();";
-  return lua;
-}
-function copy(t){
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast("Tersalin")},fallback)}else fallback();
-  function fallback(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");toast("Tersalin")}catch(e){toast("Gagal menyalin")}a.remove()}
-}
-$("#make").addEventListener("click",async function(){
-  var s=$("#src").value.trim(),btn=$("#make");
-  if(!s){toast("Tempel script Lua dulu");return}
-  btn.disabled=true;btn.textContent="Memproses...";
-  try{
-    var r=await fetch("/api/gist",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:obf(s),filename:"script-"+Date.now()+".lua"})});
-    var t=await r.text(),d;
-    try{d=JSON.parse(t)}catch(e){throw new Error("Endpoint /api/gist tidak ditemukan (status "+r.status+")")}
-    if(!r.ok||!d.success)throw new Error(d.error||"Gagal membuat Gist");
-    $("#o0").textContent=d.rawUrl;$("#o1").textContent=d.loadstring;$("#res").hidden=false;
-    mem.raw=d.rawUrl;mem.last=d.loadstring;
-    hist.unshift({id:Date.now(),raw:s,out:d.loadstring,url:d.rawUrl});hist=hist.slice(0,30);save(KEY,hist);stats();toast("Berhasil dibuat")
-  }catch(e){toast(e.message)}
-  btn.disabled=false;btn.textContent="Buat loadstring";
-});
-$("#clear").addEventListener("click",function(){$("#src").value="";$("#res").hidden=true});
-$("#cp0").addEventListener("click",function(){copy(mem.raw||"")});
-$("#cp1").addEventListener("click",function(){copy(mem.last||"")});
-
-function render(){
-  var l=$("#list");l.innerHTML="";
-  if(!hist.length){l.innerHTML='<div class="box empty">Belum ada riwayat. Buat loadstring pertamamu di tab Loadstring.</div>';return}
-  hist.forEach(function(h){
-    var d=document.createElement("div");d.className="box item";
-    var t=document.createElement("b");t.textContent=new Date(h.id).toLocaleString("id-ID");
-    var c=document.createElement("code");c.textContent=h.out.length>140?h.out.slice(0,140)+"…":h.out;
-    var a=document.createElement("button");a.className="btn w";a.style.cssText="padding:6px 12px;font-size:12px;margin-right:8px";a.textContent="Salin";
-    a.onclick=function(){copy(h.out)};
-    var x=document.createElement("button");x.className="btn";x.style.cssText="padding:6px 12px;font-size:12px";x.textContent="Hapus";
-    x.onclick=function(){hist=hist.filter(function(y){return y.id!==h.id});save(KEY,hist);stats();render()};
-    d.append(t,c,a,x);l.appendChild(d)
-  })
-}
-stats();
+  var year=document.getElementById("year");
+  year.textContent=new Date().getFullYear();
+  var copyButton=document.getElementById("copy-discord");
+  copyButton.addEventListener("click",function(){
+    var value="hargant";
+    function fallback(){
+      var field=document.createElement("textarea");field.value=value;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();
+      try{document.execCommand("copy");copyButton.textContent="Copied: "+value}catch(e){copyButton.textContent=value}
+      field.remove();
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(function(){copyButton.textContent="Copied: "+value},fallback)}else{fallback()}
+  });
+  var items=document.querySelectorAll(".reveal");
+  if("IntersectionObserver" in window){
+    var observer=new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){if(entry.isIntersecting){entry.target.classList.add("in");observer.unobserve(entry.target)}})
+    },{threshold:.12});
+    items.forEach(function(item){observer.observe(item)});
+  }else{items.forEach(function(item){item.classList.add("in")})}
 })();
 </script>
 </body>
