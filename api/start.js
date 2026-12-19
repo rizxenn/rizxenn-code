@@ -27,18 +27,30 @@ export default async function handler(req, res) {
 
     const sid = crypto.randomBytes(16).toString("hex");
     const sess = { startedAt: Date.now(), verified: false, key: null, discordId: String(identity.discordId || ""), finishToken: null };
-    await redis("SET", "sess:" + sid, JSON.stringify(sess), "EX", 3600);
+    let url = process.env.MONETIZED_URL || "/api/finish";
 
-    const appId = process.env.MOONETIX_APP_ID;
-    const salt = process.env.MOONETIX_LINK_SALT;
-    if (!appId || !salt) return json(res, 500, { ok: false, message: "Moonetix is not configured on the server." });
-    const hash = crypto.createHmac("sha256", salt).update(sid).digest("hex");
-    const url = new URL("https://wall.moonetix.com/" + encodeURIComponent(appId));
-    url.searchParams.set("user_id", sid);
-    url.searchParams.set("hash", hash);
-    url.searchParams.set("lang", "id");
+    // Restore the original LootLabs verification flow.
+    const llLink = process.env.LOOTLABS_LINK;
+    const llToken = process.env.LOOTLABS_API_TOKEN;
+    if (llLink && llToken) {
+      const t = crypto.randomBytes(16).toString("hex");
+      const host = req.headers["x-forwarded-host"] || req.headers.host;
+      const r = await fetch("https://creators.lootlabs.gg/api/public/url_encryptor", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${llToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ destination_url: `https://${host}/api/finish?t=${t}`, api_token: llToken })
+      });
+      const d = await r.json();
+      if (!r.ok || !d || d.type === "error" || typeof d.message !== "string") {
+        return json(res, 502, { ok: false, message: "Failed to set up the LootLabs link, please try again" });
+      }
+      sess.finishToken = t;
+      url = llLink + (llLink.includes("?") ? "&" : "?") + "data=" + d.message;
+    }
+
+    await redis("SET", "sess:" + sid, JSON.stringify(sess), "EX", 3600);
     res.setHeader("Set-Cookie", `sid=${sid}; Path=/; Max-Age=${KEY_TTL + 3600}; HttpOnly; Secure; SameSite=Lax`);
-    return json(res, 200, { ok: true, status: "redirect", url: url.toString() });
+    return json(res, 200, { ok: true, status: "redirect", url });
   } catch (e) {
     return json(res, 500, { ok: false, message: "A server error occurred" });
   }
