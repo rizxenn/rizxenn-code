@@ -10,40 +10,23 @@ h1{font-size:28px;margin:14px 0 8px;line-height:1.15}p{font-size:14px;line-heigh
 .btn:disabled{opacity:.6}.msg{font-size:13px;font-weight:500;margin-top:14px;min-height:18px}.err{color:#c0153f}
 </style></head><body><div class="card">
 <span class="tag">RIZXENN KEY SYSTEM</span><h1>Get your key</h1>
-<p>Selesaikan penawaran Moonetix. Setelah penyelesaian terverifikasi, key RIZXENN akan diterbitkan otomatis.</p>
-<button class="btn" id="go">Lanjutkan ke Moonetix</button><div class="msg" id="msg">Link ini hanya dapat digunakan sekali dan berlaku terbatas.</div>
+<p>Selesaikan link verifikasi. Setelah selesai dan terverifikasi, key RIZXENN akan diterbitkan otomatis.</p>
+<button class="btn" id="go">Lanjutkan ke link verifikasi</button><div class="msg" id="msg">Link ini hanya dapat digunakan sekali dan berlaku terbatas.</div>
 </div><script>
 var btn=document.getElementById("go"),msg=document.getElementById("msg");
-var token=new URLSearchParams(location.search).get("t"),started=false,polling=false;
+var token=new URLSearchParams(location.search).get("t"),started=false;
 async function checkKey(){
- try{
-  var r=await fetch("/api/claim",{cache:"no-store"}),d=await r.json();
-  if(d.ok&&d.key){location.href="/claim";return true}
-  return false;
- }catch(e){return false}
+ try{var r=await fetch("/api/claim",{cache:"no-store"}),d=await r.json();if(d.ok&&d.key){location.href="/claim";return true}return false}catch(e){return false}
 }
 btn.addEventListener("click",async function(){
- if(started){
-  msg.className="msg";msg.textContent="Memeriksa status key...";
-  if(await checkKey())return;
-  msg.className="msg err";msg.textContent="Key belum diterima. Pastikan offer sudah selesai dan terverifikasi.";
-  return;
- }
+ if(started){msg.className="msg";msg.textContent="Memeriksa status key...";if(await checkKey())return;msg.className="msg err";msg.textContent="Key belum diterima. Pastikan link sudah diselesaikan dan terverifikasi.";return}
  if(!token){msg.className="msg err";msg.textContent="Buka link Get Key melalui tombol di Discord RIZXENN.";return}
- started=true;btn.disabled=true;msg.className="msg";msg.textContent="Menyiapkan offerwall...";
+ started=true;btn.disabled=true;msg.className="msg";msg.textContent="Menyiapkan link verifikasi...";
  try{
   var r=await fetch("/api/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token})});
   var d=await r.json();if(!d.ok)throw new Error(d.message||"Gagal");
   if(d.status==="has_key"){location.href="/claim";return}
-  var wall=window.open(d.url,"_blank");
-  if(!wall){location.href=d.url;return}
-  token=null;history.replaceState({}, "", "/getkey");
-  btn.textContent="Check Key";btn.disabled=false;
-  msg.textContent="Selesaikan offer di tab Moonetix. Halaman ini akan memeriksa key secara berkala.";
-  polling=true;var tries=0;var timer=setInterval(async function(){
-   tries++;if(await checkKey()){clearInterval(timer);return}
-   if(tries>=180){clearInterval(timer);polling=false;msg.className="msg err";msg.textContent="Belum menerima konfirmasi. Tekan Check Key setelah offer selesai."}
-  },5000);
+  location.href=d.url;
  }catch(e){started=false;msg.className="msg err";msg.textContent=e.message||"Terjadi kesalahan";btn.disabled=false}
 });
 if(!token){btn.disabled=true;msg.className="msg err";msg.textContent="Buka link Get Key melalui tombol di Discord RIZXENN."}
