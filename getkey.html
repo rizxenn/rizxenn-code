@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Get Key - RIZXENN</title>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -7,26 +7,19 @@
 .tag{display:inline-block;background:#ffd83d;border:2px solid #14102a;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:700}
 h1{font-size:28px;margin:14px 0 8px;line-height:1.15}p{font-size:14px;line-height:1.6;margin:0 0 16px}
 .btn{width:100%;font:inherit;font-weight:700;font-size:15px;border:3px solid #14102a;border-radius:14px;padding:13px;background:#ff5c93;box-shadow:3px 3px 0 #14102a;cursor:pointer;color:#14102a}
-.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #14102a}.btn:disabled{opacity:.6}
-.msg{font-size:13px;font-weight:500;margin-top:14px;min-height:18px}.err{color:#c0153f}
-ul{padding-left:18px;font-size:13px;line-height:1.7;margin:0 0 18px}
+.btn:disabled{opacity:.6}.msg{font-size:13px;font-weight:500;margin-top:14px;min-height:18px}.err{color:#c0153f}
 </style></head><body><div class="card">
-<span class="tag">RIZXENN KEY SYSTEM</span>
-<h1>Get your key</h1>
-<p>Complete the verification link to get your key. The key is valid for 24 hours and can only be used by one Roblox account.</p>
-<ul><li>Click the button below, then complete all steps in the link.</li><li>When you finish, you will be sent back here automatically to collect your key.</li><li>Key expired? Just repeat this process.</li></ul>
-<button class="btn" id="go">Get Key</button>
-<div class="msg" id="msg"></div>
-</div>
-<script>
+<span class="tag">RIZXENN KEY SYSTEM</span><h1>Get your key</h1>
+<p>Selesaikan penawaran Moonetix. Setelah penyelesaian terverifikasi, key RIZXENN akan diterbitkan otomatis.</p>
+<button class="btn" id="go">Lanjutkan ke Moonetix</button><div class="msg" id="msg">Link ini hanya dapat digunakan sekali dan berlaku terbatas.</div>
+</div><script>
 var btn=document.getElementById("go"),msg=document.getElementById("msg");
+var token=new URLSearchParams(location.search).get("t");
 btn.addEventListener("click",async function(){
-  btn.disabled=true;msg.className="msg";msg.textContent="Preparing session...";
-  try{
-    var r=await fetch("/api/start",{method:"POST"});var d=await r.json();
-    if(!d.ok)throw new Error(d.message||"Failed");
-    if(d.status==="has_key"){location.href="/claim";return}
-    location.href=d.url;
-  }catch(e){msg.className="msg err";msg.textContent=e.message||"Something went wrong";btn.disabled=false}
+ if(!token){msg.className="msg err";msg.textContent="Buka link Get Key melalui tombol di Discord RIZXENN.";btn.disabled=true;return}
+ btn.disabled=true;msg.className="msg";msg.textContent="Menyiapkan offerwall...";
+ try{var r=await fetch("/api/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token})});var d=await r.json();if(!d.ok)throw new Error(d.message||"Gagal");if(d.status==="has_key"){location.href="/claim";return}location.href=d.url}
+ catch(e){msg.className="msg err";msg.textContent=e.message||"Terjadi kesalahan";btn.disabled=false}
 });
+if(!token){btn.disabled=true;msg.className="msg err";msg.textContent="Buka link Get Key melalui tombol di Discord RIZXENN."}
 </script></body></html>
