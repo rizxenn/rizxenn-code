@@ -49,7 +49,7 @@ h1{font-size:clamp(42px,7vw,76px);line-height:1.04;letter-spacing:-.055em;margin
 .btn svg{width:16px;height:16px}
 .profile-card{position:relative;justify-self:end;width:min(100%,330px);padding:14px;border:1px solid var(--line);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025));box-shadow:0 30px 90px rgba(0,0,0,.3)}
 .profile-image{aspect-ratio:1/1;border-radius:20px;overflow:hidden;background:var(--panel2)}
-.profile-image img{width:100%;height:100%;object-fit:cover}
+.profile-image{background:#05050b}.profile-image img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
 .profile-meta{display:flex;align-items:center;justify-content:space-between;padding:14px 4px 3px;gap:12px}
 .profile-meta strong{font-size:14px}.profile-meta span{font:11px "DM Mono",monospace;color:var(--cyan)}
 .hero-note{position:absolute;left:-35px;bottom:70px;padding:11px 14px;border:1px solid var(--line);border-radius:13px;background:#111427;color:var(--muted);font-size:11px;box-shadow:0 15px 35px rgba(0,0,0,.25)}
@@ -131,7 +131,7 @@ footer{padding:27px 0 42px;border-top:1px solid var(--line);color:var(--muted);f
           <h3>RIZXENN Panel</h3>
           <p>Ekosistem Discord bot dan backend untuk mengelola akses member, redeem key, pengiriman script, statistik, serta tools komunitas.</p>
           <div class="tags"><span>JavaScript</span><span>Discord API</span><span>Vercel</span><span>Redis</span></div>
-          <a class="project-link" href="https://github.com/rizxenn/rizxenn-code" target="_blank" rel="noopener noreferrer">Explore repository ↗</a>
+          <span class="project-link">Discord community project</span>
         </article>
         <article class="project reveal">
           <div class="project-top"><div class="project-icon">02</div><span class="status">Experiment</span></div>
@@ -172,7 +172,7 @@ footer{padding:27px 0 42px;border-top:1px solid var(--line);color:var(--muted);f
     <div class="wrap">
       <div class="section-head reveal"><span class="eyebrow">03 / Toolkit</span><h2>Tools I work <span class="gradient">with.</span></h2><p>Bidang dan teknologi yang saya gunakan dalam proses belajar maupun pengembangan proyek.</p></div>
       <div class="skills reveal">
-        <div class="skill">HTML<small>WEB STRUCTURE</small></div><div class="skill">CSS<small>INTERFACE DESIGN</small></div><div class="skill">JavaScript<small>WEB DEVELOPMENT</small></div><div class="skill">Lua<small>SCRIPT DEVELOPMENT</small></div><div class="skill">Discord API<small>BOT INTEGRATION</small></div><div class="skill">GitHub<small>VERSION CONTROL</small></div><div class="skill">Vercel<small>DEPLOYMENT</small></div><div class="skill">Redis<small>DATA / CACHE</small></div>
+        <div class="skill">HTML<small>WEB STRUCTURE</small></div><div class="skill">CSS<small>INTERFACE DESIGN</small></div><div class="skill">JavaScript<small>WEB DEVELOPMENT</small></div><div class="skill">Lua<small>SCRIPT DEVELOPMENT</small></div><div class="skill">Discord API<small>BOT INTEGRATION</small></div><div class="skill">Vercel<small>DEPLOYMENT</small></div><div class="skill">Redis<small>DATA / CACHE</small></div>
       </div>
     </div>
   </section>
@@ -183,7 +183,6 @@ footer{padding:27px 0 42px;border-top:1px solid var(--line);color:var(--muted);f
         <div class="section-head"><span class="eyebrow">04 / Get in touch</span><h2>Have an idea?<br><span class="gradient">Let's connect.</span></h2><p>Untuk diskusi, kolaborasi, atau melihat perkembangan proyek, kamu bisa menghubungi saya melalui kanal berikut.</p></div>
         <div class="actions">
           <a class="btn primary" href="https://discord.com/invite/phfAtYMcj" target="_blank" rel="noopener noreferrer">Join Discord ↗</a>
-          <a class="btn" href="https://github.com/rizxenn/rizxenn-code" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
           <button class="btn" id="copy-discord" type="button">Copy Discord username</button>
         </div>
       </div>
