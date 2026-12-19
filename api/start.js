@@ -27,26 +27,27 @@ export default async function handler(req, res) {
 
     const sid = crypto.randomBytes(16).toString("hex");
     const sess = { startedAt: Date.now(), verified: false, key: null, discordId: String(identity.discordId || ""), finishToken: null };
-    let url = process.env.MONETIZED_URL || "/api/finish";
-
-    // Restore the original LootLabs verification flow.
-    const llLink = process.env.LOOTLABS_LINK;
-    const llToken = process.env.LOOTLABS_API_TOKEN;
-    if (llLink && llToken) {
-      const t = crypto.randomBytes(16).toString("hex");
-      const host = req.headers["x-forwarded-host"] || req.headers.host;
-      const r = await fetch("https://creators.lootlabs.gg/api/public/url_encryptor", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${llToken}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ destination_url: `https://${host}/api/finish?t=${t}`, api_token: llToken })
-      });
-      const d = await r.json();
-      if (!r.ok || !d || d.type === "error" || typeof d.message !== "string") {
-        return json(res, 502, { ok: false, message: "Failed to set up the LootLabs link, please try again" });
-      }
-      sess.finishToken = t;
-      url = llLink + (llLink.includes("?") ? "&" : "?") + "data=" + d.message;
+    // Bicolink: member melewati halaman iklan, lalu sampai di /api/finish
+    // dengan token sekali pakai yang terikat sesi ini.
+    const bicoToken = process.env.BICOLINK_API_TOKEN;
+    if (!bicoToken) {
+      return json(res, 503, { ok: false, message: "Get Key is not configured yet. Please try again later." });
     }
+    const t = crypto.randomBytes(16).toString("hex");
+    const host = req.headers["x-forwarded-host"] || req.headers.host;
+    const destination = `https://${host}/api/finish?t=${t}`;
+    let url;
+    try {
+      const r = await fetch("https://bicolink.com/api?api=" + encodeURIComponent(bicoToken) + "&url=" + encodeURIComponent(destination));
+      const d = await r.json().catch(() => null);
+      if (!r.ok || !d || d.status === "error" || typeof d.shortenedUrl !== "string" || !d.shortenedUrl.startsWith("https://")) {
+        return json(res, 502, { ok: false, message: "Failed to set up the verification link, please try again" });
+      }
+      url = d.shortenedUrl;
+    } catch {
+      return json(res, 502, { ok: false, message: "Failed to set up the verification link, please try again" });
+    }
+    sess.finishToken = t;
 
     await redis("SET", "sess:" + sid, JSON.stringify(sess), "EX", 3600);
     res.setHeader("Set-Cookie", `sid=${sid}; Path=/; Max-Age=${KEY_TTL + 3600}; HttpOnly; Secure; SameSite=Lax`);

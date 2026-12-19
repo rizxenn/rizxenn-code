@@ -10,11 +10,11 @@ export default async function handler(req, res) {
     if (!raw) return fail("Session expired. Please start again from the Get Key page.");
     const s = JSON.parse(raw);
 
-    // Anti-bypass mode: requires a one-time token that only exists in the LootLabs destination link
-    if (process.env.LOOTLABS_API_TOKEN) {
+    // Anti-bypass: token sekali pakai yang hanya ada di tujuan link Bicolink
+    if (process.env.BICOLINK_API_TOKEN) {
       const t = String(req.query?.t || "");
       if (!s.finishToken || !t || !safeEqual(t, s.finishToken)) {
-        return fail("Verification failed. Complete the LootLabs link from the Get Key page.");
+        return fail("Verification failed. Complete the verification link from the Get Key page.");
       }
     }
 
