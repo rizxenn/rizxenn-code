@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     const status = String(req.query?.status || "");
     const given = String(req.query?.hash || "");
     const secret = process.env.MOONETIX_POSTBACK_KEY;
-    if (!secret || !/^[0-9a-f]{32}$/.test(userId) || !tx || tx.length > 200 || !/^(1|2)$/.test(status) || !/^[0-9]+(?:\.[0-9]+)?$/.test(reward)) {
+    if (!secret || !/^[A-Za-z0-9._@:+-]{1,100}$/.test(userId) || !tx || tx.length > 200 || !/^(1|2)$/.test(status) || !/^[0-9]+(?:\.[0-9]+)?$/.test(reward)) {
       return res.status(400).send("Invalid postback");
     }
     const expected = crypto.createHmac("sha256", secret).update(`${tx}:${userId}:${reward}:${status}`).digest("hex");
