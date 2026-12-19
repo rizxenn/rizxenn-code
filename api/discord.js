@@ -83,7 +83,8 @@ function panel(i) {
           "**Get Stats** to check your key status.\n" +
           "**Game Status** to see which scripts are working.\n" +
           "**Report Issue** to send a report to staff.\n" +
-          "**Go Premium+** to see premium info."
+          "**Go Premium+** to see premium info.\n" +
+          "**Open Ticket** to talk to staff privately."
       }],
       components: [
         { type: 1, components: [
@@ -97,7 +98,8 @@ function panel(i) {
           { type: 2, style: 2, label: "Get Stats", custom_id: "stats", emoji: { name: "📊" } },
           { type: 2, style: 2, label: "Game Status", custom_id: "status", emoji: { name: "🎮" } },
           { type: 2, style: 2, label: "Report Issue", custom_id: "report", emoji: { name: "⚠️" } },
-          { type: 2, style: 3, label: "Go Premium+", custom_id: "premium", emoji: { name: "💎" } }
+          { type: 2, style: 3, label: "Go Premium+", custom_id: "premium", emoji: { name: "💎" } },
+          { type: 2, style: 1, label: "Open Ticket", custom_id: "ticket_open", emoji: { name: "🎫" } }
         ] }
       ]
     }
@@ -295,6 +297,104 @@ async function sendReport(did, v) {
   return msg("Report sent to staff ✅ Thank you!");
 }
 
+// ---------- Open Ticket ----------
+const STAFF_ROLE_ID = process.env.DISCORD_STAFF_ROLE_ID || "";
+const TICKET_CATEGORY_ID = process.env.DISCORD_TICKET_CATEGORY_ID || "";
+const VIEW_SEND_HISTORY = String(1024 + 2048 + 65536);
+
+async function discordApi(tok, method, path, body) {
+  const r = await fetch("https://discord.com/api/v10" + path, {
+    method,
+    headers: { Authorization: "Bot " + tok, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let data = null;
+  try { data = await r.json(); } catch {}
+  return { ok: r.ok, status: r.status, data };
+}
+
+async function openTicket(i, did) {
+  const tok = process.env.DISCORD_BOT_TOKEN;
+  if (!did || !i.guild_id) return msg("Tickets only work inside the server.");
+  if (!tok) return msg("Tickets are not configured yet. Please contact staff.");
+
+  const existing = await redis("GET", "ticket:" + did);
+  if (existing) {
+    const check = await discordApi(tok, "GET", "/channels/" + existing);
+    if (check.ok) return msg("You already have an open ticket: <#" + existing + ">");
+    await redis("DEL", "ticket:" + did);
+    await redis("DEL", "ticket:chan:" + existing);
+  }
+
+  const username = String(i.member?.user?.username || "member").toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 80) || "member";
+  const overwrites = [
+    { id: i.guild_id, type: 0, deny: "1024" },
+    { id: did, type: 1, allow: VIEW_SEND_HISTORY }
+  ];
+  if (STAFF_ROLE_ID) overwrites.push({ id: STAFF_ROLE_ID, type: 0, allow: VIEW_SEND_HISTORY });
+
+  const created = await discordApi(tok, "POST", "/guilds/" + i.guild_id + "/channels", {
+    name: "ticket-" + username,
+    type: 0,
+    topic: "Support ticket for <@" + did + ">",
+    parent_id: TICKET_CATEGORY_ID || undefined,
+    permission_overwrites: overwrites
+  });
+  if (!created.ok || !created.data?.id) {
+    return msg("Could not create your ticket (bot needs **Manage Channels**). Please contact staff.");
+  }
+
+  const channelId = created.data.id;
+  await redis("SET", "ticket:" + did, channelId);
+  await redis("SET", "ticket:chan:" + channelId, did);
+
+  await discordApi(tok, "POST", "/channels/" + channelId + "/messages", {
+    content: "<@" + did + ">" + (STAFF_ROLE_ID ? " <@&" + STAFF_ROLE_ID + ">" : "") +
+      "\n🎫 **Support ticket opened.** Describe your issue here and staff will help you.\nPress **Close Ticket** when you are done.",
+    allowed_mentions: { users: [did], roles: STAFF_ROLE_ID ? [STAFF_ROLE_ID] : [] },
+    components: [{ type: 1, components: [
+      { type: 2, style: 4, label: "Close Ticket", custom_id: "ticket_close", emoji: { name: "🔒" } }
+    ] }]
+  });
+
+  return msg("🎫 Your ticket is open: <#" + channelId + ">");
+}
+
+function canCloseTicket(i, did, ownerId) {
+  if (did && did === ownerId) return true;
+  const perms = BigInt(i.member?.permissions || "0");
+  if (perms & 8n) return true;
+  if (STAFF_ROLE_ID && (i.member?.roles || []).includes(STAFF_ROLE_ID)) return true;
+  return false;
+}
+
+async function closeTicket(i, did, confirmed) {
+  const channelId = i.channel_id;
+  const ownerId = channelId ? await redis("GET", "ticket:chan:" + channelId) : null;
+  if (!ownerId) return msg("This channel is not a ticket.");
+  if (!canCloseTicket(i, did, ownerId)) return msg("Only the ticket owner or staff can close this ticket.");
+
+  if (!confirmed) {
+    return {
+      type: 4,
+      data: {
+        content: "⚠️ Close this ticket? The channel will be deleted.",
+        flags: 64,
+        components: [{ type: 1, components: [
+          { type: 2, style: 4, label: "Yes, close ticket", custom_id: "ticket_close_confirm", emoji: { name: "🔒" } }
+        ] }]
+      }
+    };
+  }
+
+  const tok = process.env.DISCORD_BOT_TOKEN;
+  if (!tok) return msg("Tickets are not configured yet. Please contact staff.");
+  await redis("DEL", "ticket:" + ownerId);
+  await redis("DEL", "ticket:chan:" + channelId);
+  const deleted = await discordApi(tok, "DELETE", "/channels/" + channelId);
+  return msg(deleted.ok ? "Ticket closed ✅" : "Could not delete the channel (bot needs **Manage Channels**).");
+}
+
 async function route(i, req) {
   if (i.type === 1) return { type: 1 };
   const did = i.member?.user?.id || i.user?.id;
@@ -321,6 +421,9 @@ async function route(i, req) {
         { id: "game", label: "Game / script", ph: "Which one is broken?", max: 100 },
         { id: "desc", label: "What happened?", long: true, max: 800 }
       ]);
+      case "ticket_open": return openTicket(i, did);
+      case "ticket_close": return closeTicket(i, did, false);
+      case "ticket_close_confirm": return closeTicket(i, did, true);
       case "premium": return msg(process.env.PREMIUM_INFO || "**Premium** keys last longer and have no ads. Open a ticket in the support channel to buy.");
       default: return msg("Unknown button.");
     }
