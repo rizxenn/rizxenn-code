@@ -10,7 +10,6 @@ export default async function handler(req, res) {
     const tokenKey = "getkey:token:" + token;
     const tokenRaw = await redis("GET", tokenKey);
     if (!tokenRaw) return json(res, 400, { ok: false, message: "This Get Key link has expired. Request a new one from Discord." });
-    await redis("DEL", tokenKey);
     const identity = JSON.parse(tokenRaw);
 
     const old = cookies(req).sid;
@@ -47,6 +46,9 @@ export default async function handler(req, res) {
     } catch {
       return json(res, 502, { ok: false, message: "Failed to set up the verification link, please try again" });
     }
+    // Token Get Key baru dihapus setelah link Bicolink berhasil dibuat,
+    // supaya kegagalan API tidak menghanguskan link member.
+    await redis("DEL", tokenKey);
     sess.finishToken = t;
 
     await redis("SET", "sess:" + sid, JSON.stringify(sess), "EX", 3600);
