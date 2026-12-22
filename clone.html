@@ -1,0 +1,99 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RIZXENN Clone Web</title>
+<style>
+*{box-sizing:border-box;font-family:Segoe UI,system-ui,sans-serif}body{margin:0;background:#0b1020;color:#eef2ff}
+header{display:flex;gap:12px;align-items:center;padding:16px;background:#101830;border-bottom:1px solid #22305c}
+header img{width:44px;height:44px;border-radius:50%}header b{font-size:20px}header span{color:#f5a623;font-size:12px;display:block}
+main{max-width:900px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.card{background:#101830;border:1px solid #22305c;border-radius:16px;padding:16px}
+button{background:#1a2650;color:#eef2ff;border:1px solid #2c3f7d;border-radius:10px;padding:9px 14px;cursor:pointer}
+.primary{background:linear-gradient(135deg,#f5a623,#f97316);color:#141414;border:0;font-weight:700}
+.acc{display:flex;gap:10px;align-items:center;background:#16204a;border:1px solid #24336b;border-radius:14px;padding:10px;margin:8px 0}
+.av{width:38px;height:38px;border-radius:50%;background:#f5a623;color:#141414;display:grid;place-items:center;font-weight:800}
+.acc b{display:block}.acc span{font-size:12px;color:#93a4d4}.acc .sp{flex:1}
+input,textarea,select{background:#0b1020;color:#eef2ff;border:1px solid #2c3f7d;border-radius:10px;padding:10px;width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+small{color:#93a4d4;line-height:1.6;display:block}
+#status{color:#f5a623;font-size:13px;min-height:18px}
+.msg{background:#16204a;border:1px solid #24336b;border-radius:14px;padding:12px;margin:8px 0;white-space:pre-wrap}
+</style></head><body>
+<header><img src="/logo.png" alt=""><div><b>Rizxenn Clone</b><span>Versi Web</span></div></header>
+<main>
+<div class="card"><b>Akun</b><div id="accounts"></div>
+<div class="row"><input id="fName" placeholder="Nama akun"><select id="fService">
+<option value="https://muse.ai">Muse AI</option><option value="https://chatgpt.com">ChatGPT</option>
+<option value="https://claude.ai">Claude</option><option value="https://gemini.google.com">Gemini</option></select>
+<button id="btnAdd" class="primary">Tambah akun</button></div>
+<small>Di website, tiap akun dibuka di tab browser baru. Login tiap akun di browser ini berbagi sesi browser yang sama, jadi pemisahan login per akun hanya ada di aplikasi HP dan Windows. Daftar akun dan riwayat tetap bisa sinkron ke HP/Windows.</small></div>
+
+<div class="card"><b>Ruang Bersama (Web)</b>
+<textarea id="prompt" rows="3" placeholder="Satu prompt untuk semua akun aktif..."></textarea>
+<div class="row"><button id="btnCopy">Salin prompt</button><button id="btnOpenAll" class="primary">Buka semua akun aktif</button></div>
+<small>Website tidak bisa mengetik otomatis ke situs AI lain (diblokir browser demi keamanan), jadi prompt disalin lalu kamu tempel di tiap tab. Kirim otomatis penuh ada di aplikasi HP dan Windows.</small>
+<div id="history"></div></div>
+
+<div class="card"><b>Sinkron + Backup terenkripsi</b>
+<input id="syncPass" type="password" placeholder="Password sinkron (sama di HP dan Windows)">
+<div class="row"><button id="btnPull">Tarik dari server</button><button id="btnPush" class="primary">Backup ke server</button></div>
+<div id="status"></div>
+<small>Data terenkripsi AES-GCM pakai password kamu. Server hanya menyimpan data terkunci. Cookie login dari HP/Windows tidak dipasang di website, karena browser tidak mengizinkan website memasang cookie situs lain.</small></div>
+</main>
+<script>
+const $=s=>document.querySelector(s), KEY='rizxenn_clone_web_v1';
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||{accounts:[1,2,3,4,5].map(n=>({id:'acc'+n,name:'Akun '+n,service:'Muse AI',url:'https://muse.ai',active:true})),history:[]};
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+function render(){
+  $('#accounts').innerHTML='';
+  for(const a of S.accounts){
+    const d=document.createElement('div');d.className='acc';
+    d.innerHTML=`<div class="av">${a.name[0].toUpperCase()}</div><div><b></b><span></span></div><div class="sp"></div>
+    <label><input type="checkbox" ${a.active?'checked':''}> aktif</label><button>Buka</button><button>Hapus</button>`;
+    d.querySelector('b').textContent=a.name;d.querySelector('span').textContent=a.service+' · '+a.url;
+    d.querySelector('input').onchange=e=>{a.active=e.target.checked;save()};
+    const [open,del]=d.querySelectorAll('button');
+    open.onclick=()=>window.open(a.url,'_blank');
+    del.onclick=()=>{if(confirm('Hapus '+a.name+'?')){S.accounts=S.accounts.filter(x=>x.id!==a.id);save();render()}};
+    $('#accounts').appendChild(d);
+  }
+  $('#history').innerHTML=S.history.slice(-20).map(h=>`<div class="msg"><b>${h.who||'Kamu'}</b>\n${h.text.replace(/</g,'&lt;')}</div>`).join('');
+}
+$('#btnAdd').onclick=()=>{const sel=$('#fService');S.accounts.push({id:'acc'+Date.now(),
+  name:$('#fName').value.trim()||'Akun '+(S.accounts.length+1),service:sel.options[sel.selectedIndex].text,url:sel.value,active:true});
+  save();render()};
+$('#btnCopy').onclick=async()=>{await navigator.clipboard.writeText($('#prompt').value);
+  S.history.push({who:'',text:$('#prompt').value});save();render();$('#status').textContent='Prompt disalin.'};
+$('#btnOpenAll').onclick=()=>{for(const a of S.accounts.filter(x=>x.active))window.open(a.url,'_blank')};
+// Sinkron terenkripsi, format sama dengan APK dan Windows
+const SYNC_URL='/api/sync';
+const b64=buf=>{const u=new Uint8Array(buf);let x='';for(let i=0;i<u.length;i+=32768)x+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(x)};
+const unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+async function syncKey(pass,salt){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function codeHashOf(pass){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rizxenn-sync:'+pass));
+  return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function syncApi(action,pass,extra={}){const r=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({action,codeHash:await codeHashOf(pass),...extra})});
+  const d=await r.json().catch(()=>null);if(!r.ok||!d||!d.ok)throw new Error((d&&d.message)||'Server tidak menjawab');return d}
+$('#btnPush').onclick=async()=>{const pass=$('#syncPass').value;
+  if(pass.length<6)return $('#status').textContent='Password minimal 6 karakter.';
+  try{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+    const key=await syncKey(pass,salt);
+    const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,
+      new TextEncoder().encode(JSON.stringify({accounts:S.accounts,history:S.history,device:'web'})));
+    await syncApi('push',pass,{blob:{v:1,salt:b64(salt),iv:b64(iv),data:b64(data)},updatedAt:Date.now()});
+    $('#status').textContent='Backup tersimpan. Tarik di HP/Windows pakai password yang sama.';
+  }catch(e){$('#status').textContent='Gagal: '+e.message}};
+$('#btnPull').onclick=async()=>{const pass=$('#syncPass').value;
+  if(pass.length<6)return $('#status').textContent='Password minimal 6 karakter.';
+  try{const d=await syncApi('pull',pass);
+    if(!d.found)return $('#status').textContent='Belum ada backup untuk password ini.';
+    const key=await syncKey(pass,unb64(d.blob.salt));let p;
+    try{const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(d.blob.iv)},key,unb64(d.blob.data));
+      p=JSON.parse(new TextDecoder().decode(plain));}catch(e){return $('#status').textContent='Password salah.'}
+    if(Array.isArray(p.accounts)&&p.accounts.length)S.accounts=p.accounts;
+    if(Array.isArray(p.history))S.history=p.history;
+    save();render();$('#status').textContent='Data dipulihkan: '+S.accounts.length+' akun.';
+  }catch(e){$('#status').textContent='Gagal: '+e.message}};
+render();
+</script></body></html>
